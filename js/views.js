@@ -43,6 +43,16 @@ function handleViewActionClick(e) {
   }
 }
 
+function handleViewActionKeydown(e) {
+  if (e.key !== 'Enter' && e.key !== ' ') return;
+  const actionEl = e.target && typeof e.target.closest === 'function' ? e.target.closest('[data-action]') : null;
+  if (!actionEl) return;
+  const tag = (actionEl.tagName || '').toUpperCase();
+  if (tag === 'BUTTON' || tag === 'A') return;
+  e.preventDefault();
+  handleViewActionClick({ target: actionEl });
+}
+
 function bindViewActionDelegation() {
   const containers = [
     (typeof cardCatalogView !== 'undefined' && cardCatalogView) ? cardCatalogView : (typeof document !== 'undefined' ? document.getElementById('cardCatalogView') : null),
@@ -54,6 +64,7 @@ function bindViewActionDelegation() {
     if (!container || !container.dataset || container.dataset.delegationBound) return;
     container.dataset.delegationBound = '1';
     container.addEventListener('click', handleViewActionClick);
+    container.addEventListener('keydown', handleViewActionKeydown);
   });
 }
 
@@ -100,7 +111,7 @@ function renderCardCatalog() {
       <article class="parchment-card rounded-md p-4 sm:p-5 flex flex-col justify-between hover:shadow-xl transition-all duration-200 group border border-[#dfd5c3]">
         <div class="flex flex-row gap-4 items-start">
           <!-- 左側：書籍封面圖 (支援流光骨架屏與燙金精裝降級) -->
-          <div class="cover-container w-24 sm:w-28 flex-shrink-0 aspect-[2/3] rounded ${hasCover ? 'cover-shimmer' : ''} border border-[#d8c7af] shadow-sm overflow-hidden flex items-center justify-center relative cursor-pointer" data-action="open-book" data-book-id="${bookId}" title="點擊檢視典藏憑證">
+          <div class="cover-container w-24 sm:w-28 flex-shrink-0 aspect-[2/3] rounded ${hasCover ? 'cover-shimmer' : ''} border border-[#d8c7af] shadow-sm overflow-hidden flex items-center justify-center relative cursor-pointer" data-action="open-book" data-book-id="${bookId}" role="button" tabindex="0" aria-label="檢視《${safeTitle}》典藏憑證" title="點擊檢視典藏憑證">
             ${hasCover ? `
               <img 
                 src="${safeCoverUrl}" 
@@ -134,7 +145,7 @@ function renderCardCatalog() {
                   ? `<span class="library-stamp library-stamp-reading text-[11px] px-2 py-0.5 font-bold font-sans-ui whitespace-nowrap">借出閱覽</span>`
                   : `<span class="library-stamp text-[11px] px-2 py-0.5 font-bold font-sans-ui whitespace-nowrap">已完讀</span>`
                 }
-                <button type="button" data-action="toggle-favorite" data-book-id="${bookId}" title="${isFav ? '取消珍藏' : '加入珍藏'}" class="p-1 text-[#8f7457] hover:text-[#c48e35] transition">
+                <button type="button" data-action="toggle-favorite" data-book-id="${bookId}" aria-label="${isFav ? '取消珍藏' : '加入珍藏'}《${safeTitle}》" aria-pressed="${isFav ? 'true' : 'false'}" title="${isFav ? '取消珍藏' : '加入珍藏'}" class="p-1 text-[#8f7457] hover:text-[#c48e35] transition">
                   <svg class="w-4 h-4 ${isFav ? 'text-[#c48e35] fill-current' : ''}" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11.049 2.927c.3-.921 1.603-.921 1.902 0l1.519 4.674a1 1 0 00.95.69h4.915c.969 0 1.371 1.24.588 1.81l-3.976 2.888a1 1 0 00-.363 1.118l1.518 4.674c.3.922-.755 1.688-1.538 1.118l-3.976-2.888a1 1 0 00-1.176 0l-3.976 2.888c-.783.57-1.838-.197-1.538-1.118l1.518-4.674a1 1 0 00-.363-1.118l-3.976-2.888c-.784-.57-.38-1.81.588-1.81h4.914a1 1 0 00.951-.69l1.519-4.674z"></path>
                   </svg>
@@ -143,7 +154,7 @@ function renderCardCatalog() {
             </div>
 
             <!-- 書名與作者 -->
-            <h3 class="text-base sm:text-lg font-bold text-[#22140a] group-hover:text-[#6e411b] transition leading-snug cursor-pointer font-serif line-clamp-2" data-action="open-book" data-book-id="${bookId}">
+            <h3 class="text-base sm:text-lg font-bold text-[#22140a] group-hover:text-[#6e411b] transition leading-snug cursor-pointer font-serif line-clamp-2" data-action="open-book" data-book-id="${bookId}" role="button" tabindex="0" aria-label="檢視《${safeTitle}》典藏憑證">
               ${safeTitle}
             </h3>
             <p class="text-xs text-[#6e533d] mt-1 font-sans-ui truncate">
@@ -393,7 +404,7 @@ function renderSeries() {
       <div class="bg-[#f5ebd9] hover:bg-[#ede0ca] transition p-4 sm:p-5 rounded-lg border border-[#dfcfb5] shadow-sm flex flex-col justify-between group">
         <div class="flex flex-row gap-4 items-start">
           <!-- 左側系列封面圖 (支援流光骨架屏與降級) -->
-          <div class="cover-container w-20 sm:w-24 flex-shrink-0 aspect-[2/3] rounded ${hasCover ? 'cover-shimmer' : ''} border border-[#d6c4a8] shadow-sm overflow-hidden flex items-center justify-center relative ${coverBook ? 'cursor-pointer' : ''}" ${coverBookId ? `data-action="open-book" data-book-id="${coverBookId}" title="調閱《${safeCoverTitle}》借閱卡"` : ''}>
+          <div class="cover-container w-20 sm:w-24 flex-shrink-0 aspect-[2/3] rounded ${hasCover ? 'cover-shimmer' : ''} border border-[#d6c4a8] shadow-sm overflow-hidden flex items-center justify-center relative ${coverBook ? 'cursor-pointer' : ''}" ${coverBookId ? `data-action="open-book" data-book-id="${coverBookId}" role="button" tabindex="0" aria-label="調閱《${safeCoverTitle}》借閱卡" title="調閱《${safeCoverTitle}》借閱卡"` : ''}>
             ${hasCover ? `
               <img 
                 src="${safeCoverUrl}" 
@@ -531,14 +542,33 @@ function openBookModal(bookId) {
   }
 
   updateModalFavBtnState();
+  updateModalNavButtonsState();
   const bookModal = document.getElementById('bookModal');
-  if (bookModal) bookModal.classList.remove('hidden');
+  if (bookModal) {
+    bookModal.classList.remove('hidden');
+    if (typeof activateModalFocus === 'function') activateModalFocus(bookModal);
+  }
+}
+
+function updateModalNavButtonsState() {
+  const list = typeof getFilteredBooks === 'function' ? getFilteredBooks() : [];
+  const isDisabled = list.length <= 1;
+  ['modalPrevBtn', 'modalNextBtn'].forEach(id => {
+    const btn = document.getElementById(id);
+    if (!btn) return;
+    btn.disabled = isDisabled;
+    btn.setAttribute('aria-disabled', isDisabled ? 'true' : 'false');
+    btn.classList.toggle('opacity-40', isDisabled);
+    btn.classList.toggle('cursor-not-allowed', isDisabled);
+    btn.classList.toggle('hover:bg-[#c9b79d]', !isDisabled);
+  });
 }
 
 function closeModal() {
   const bookModal = document.getElementById('bookModal');
   if (bookModal) bookModal.classList.add('hidden');
   currentActiveBook = null;
+  if (typeof restoreModalFocus === 'function') restoreModalFocus();
 }
 
 function updateModalFavBtnState() {
@@ -547,4 +577,6 @@ function updateModalFavBtnState() {
   const isFav = repo ? repo.isFavorite(currentActiveBook.id) : false;
   const text = document.getElementById('modalFavBtnText');
   if (text) text.textContent = isFav ? "已收藏（點擊取消）" : "加入珍藏標記";
+  const btn = document.getElementById('modalFavBtn');
+  if (btn) btn.setAttribute('aria-pressed', isFav ? 'true' : 'false');
 }

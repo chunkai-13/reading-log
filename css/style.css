@@ -273,5 +273,33 @@ body {
   filter: drop-shadow(0 0 6px rgba(226, 197, 133, 0.8));
 }
 
+/* 無障礙減弱動態效果支援 (Reduced Motion Support) */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+
+  .cover-shimmer {
+    animation: none;
+  }
+
+  .book-spine {
+    transition: none;
+  }
+
+  .book-spine:hover {
+    transform: none;
+  }
+
+  .donut-segment,
+  .trend-point,
+  .filter-pill {
+    transition: none;
+  }
+}
+
 
 

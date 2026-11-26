@@ -119,6 +119,15 @@
   2. 徹底消滅全域集合直讀，嚴格貫徹單一真實來源。
   3. 消滅重複邏輯與過度設計，全數通過 WebKit JavaScriptCore 單元測試。
 
+#### ADR-0008: Tailwind CSS 預編譯評估與暫緩決策
+* **背景與問題**：
+  [`reading-log/index.html`](file:///Users/ckchang/Library/Mobile%20Documents/iCloud~md~obsidian/Documents/Notes/reading-log/index.html#L30) 目前於執行期載入 `tailwindcss.min.js`，需評估是否改採本地預編譯靜態 CSS 以提升首屏載入效能。
+* **評估結果**：
+  經查本地開發環境未安裝 Node.js、`npm`、`tailwindcss`、`bun` 或 `deno`，且專案無 `package.json`；本專案定位為零建置工具鏈之雙環境（GitHub Pages 與本地 `file://` 離線開啟）應用，若以手工複製 CSS 替代極易引發樣式漂移。
+* **決策**：
+  1. 立即於 `index.html` `<head>` 加入 `<link rel="preconnect" href="https://www.gstatic.com" crossorigin>` 以縮短預連線延遲。
+  2. 現階段暫緩手動預編譯，維持零建置工具鏈之離線相容性；待後續實作第七節 GitHub Actions 工作流（`.github/workflows/deploy.yml`）時，統一於 CI 管線產出精簡 `css/tailwind.min.css` 並同步收緊 CSP。
+
 ---
 
 ## 三、 已完成模組清單
@@ -229,6 +238,7 @@
 
 ### 3. 版本歷程摘要
 完整變更細節請參閱 [`reading-log/CHANGELOG.md`](file:///Users/ckchang/Library/Mobile%20Documents/iCloud~md~obsidian/Documents/Notes/reading-log/CHANGELOG.md)：
+* **`v1.1.0`（2026-11-26）**：完成 5 項體驗、無障礙與效能加強（補齊 ARIA 語意、`role="dialog"`、Focus Trap 與背景捲動鎖定、書脊與卡片鍵盤 `Enter`/空白鍵操作、單冊導覽停用與珍藏狀態集中管理、行動版虛擬鍵盤捲動收合保護、180 ms 搜尋防抖與 IME 組字處理、書架全空引導 CTA、`prefers-reduced-motion` 支援、`preconnect` 預連線及 ADR-0008 評估）。
 * **`v1.0.2`（2026-11-26）**：修復 10 項顯示與 UI / RWD Bug（含 1280px 與 375px 導覽列排版、375px `bookModal` 控制鈕不遮蓋英文副標、主標題不折行、書架冊數動態同步、跨維度下拉與看板統計動態化、手機端趨勢圖 `min-w-[480px]` 可捲動、卡片索書號完整呈現與破圖降級移除 `.cover-shimmer`）。
 * **`v1.0.1`（2026-11-26）**：修復 10 項操作與功能 Bug（含視角四與引文複製 `ArchiveRepository` 介面錯誤、`PAGES_DESC` 移除、系列年度交集、視角切換回饋、`bookModal` 快捷鍵隔離、剪貼簿降級、SVG 趨勢圖動態節點、0 冊匯出防護、事件委派與圖表 XSS 跳脫）。
 * **`v1.0.0`（2026-11-13）**：基準版本（`d9ae76a`），完成模組化拆分、三大深模組架構重構與前端資安防禦部署。
@@ -262,11 +272,11 @@
 * [x] **[Low] 封面破圖降級後移除流光骨架動畫類別 `.cover-shimmer`**：於 [`utils.js`](file:///Users/ckchang/Library/Mobile%20Documents/iCloud~md~obsidian/Documents/Notes/reading-log/js/utils.js#L209-L213) `if (container)` 內補上 `container.classList.remove('cover-shimmer')`。
 
 ### 3. 體驗、無障礙與效能加強項目（2026-11-26 全站查驗）
-* [ ] **無障礙（a11y）與鍵盤操作補全**：為 [`bookshelf.js`](file:///Users/ckchang/Library/Mobile%20Documents/iCloud~md~obsidian/Documents/Notes/reading-log/js/bookshelf.js#L84-L90) 書脊與 [`views.js`](file:///Users/ckchang/Library/Mobile%20Documents/iCloud~md~obsidian/Documents/Notes/reading-log/js/views.js#L48-L91) 封面、書名點擊區補上 `Enter` 與空白鍵觸發及語意屬性；為 [`index.html`](file:///Users/ckchang/Library/Mobile%20Documents/iCloud~md~obsidian/Documents/Notes/reading-log/index.html#L472-L574) `#bookModal` 與 `#shortcutsModal` 補上 `role="dialog"`、`aria-modal="true"`、Focus Trap 及開啟時鎖定背景捲動；為 `#filteredCount`（[`index.html`](file:///Users/ckchang/Library/Mobile%20Documents/iCloud~md~obsidian/Documents/Notes/reading-log/index.html#L228)）補上 `aria-live="polite"`，並補齊表單與純圖示按鈕之 `aria-label`、`aria-pressed`。
-* [ ] **單冊邊界防呆與珍藏按鈕狀態集中管理**：於 [`views.js`](file:///Users/ckchang/Library/Mobile%20Documents/iCloud~md~obsidian/Documents/Notes/reading-log/js/views.js#L326-L404) 在篩選僅剩 1 冊或 0 冊時停用 `#modalPrevBtn` 與 `#modalNextBtn` 並給予視覺降階；統一封裝 `onlyShowFavorites`（[`app.js`](file:///Users/ckchang/Library/Mobile%20Documents/iCloud~md~obsidian/Documents/Notes/reading-log/js/app.js#L8)）與 `btnFavOnly` 樣式切換邏輯。
-* [ ] **行動版虛擬鍵盤捲動收合保護**：於 [`shortcuts.js`](file:///Users/ckchang/Library/Mobile%20Documents/iCloud~md~obsidian/Documents/Notes/reading-log/js/shortcuts.js#L194-L200) 捲動自動收合檢索面板前，檢查 `document.activeElement` 是否位於 `#filterControlsWrapper` 內，避免輸入關鍵字時誤收合面板。
-* [ ] **搜尋防抖與輸入法（IME）組字處理**：於 [`filters.js`](file:///Users/ckchang/Library/Mobile%20Documents/iCloud~md~obsidian/Documents/Notes/reading-log/js/filters.js#L186-L191) 為 `searchInput` 加入 150 至 250 ms 防抖（debounce）並監聽 `compositionstart` 與 `compositionend`。
-* [ ] **空狀態引導、載入效能與動畫偏好**：於 [`bookshelf.js`](file:///Users/ckchang/Library/Mobile%20Documents/iCloud~md~obsidian/Documents/Notes/reading-log/js/bookshelf.js#L7-L23) 三座書架皆無符合書目時提供「重設所有條件」按鈕；於 [`css/style.css`](file:///Users/ckchang/Library/Mobile%20Documents/iCloud~md~obsidian/Documents/Notes/reading-log/css/style.css#L185-L194) 支援 `@media (prefers-reduced-motion: reduce)`；評估預編譯 Tailwind CSS 取代執行期 CDN JIT 腳本（[`index.html`](file:///Users/ckchang/Library/Mobile%20Documents/iCloud~md~obsidian/Documents/Notes/reading-log/index.html#L29)）。
+* [x] **無障礙（a11y）與鍵盤操作補全**：為 [`bookshelf.js`](file:///Users/ckchang/Library/Mobile%20Documents/iCloud~md~obsidian/Documents/Notes/reading-log/js/bookshelf.js#L84-L90) 書脊與 [`views.js`](file:///Users/ckchang/Library/Mobile%20Documents/iCloud~md~obsidian/Documents/Notes/reading-log/js/views.js#L48-L91) 封面、書名點擊區補上 `Enter` 與空白鍵觸發及語意屬性；為 [`index.html`](file:///Users/ckchang/Library/Mobile%20Documents/iCloud~md~obsidian/Documents/Notes/reading-log/index.html#L472-L574) `#bookModal` 與 `#shortcutsModal` 補上 `role="dialog"`、`aria-modal="true"`、Focus Trap 及開啟時鎖定背景捲動；為 `#filteredCount`（[`index.html`](file:///Users/ckchang/Library/Mobile%20Documents/iCloud~md~obsidian/Documents/Notes/reading-log/index.html#L228)）補上 `aria-live="polite"`，並補齊表單與純圖示按鈕之 `aria-label`、`aria-pressed`。
+* [x] **單冊邊界防呆與珍藏按鈕狀態集中管理**：於 [`views.js`](file:///Users/ckchang/Library/Mobile%20Documents/iCloud~md~obsidian/Documents/Notes/reading-log/js/views.js#L326-L404) 在篩選僅剩 1 冊或 0 冊時停用 `#modalPrevBtn` 與 `#modalNextBtn` 並給予視覺降階；統一封裝 `onlyShowFavorites`（[`app.js`](file:///Users/ckchang/Library/Mobile%20Documents/iCloud~md~obsidian/Documents/Notes/reading-log/js/app.js#L8)）與 `btnFavOnly` 樣式切換邏輯。
+* [x] **行動版虛擬鍵盤捲動收合保護**：於 [`shortcuts.js`](file:///Users/ckchang/Library/Mobile%20Documents/iCloud~md~obsidian/Documents/Notes/reading-log/js/shortcuts.js#L194-L200) 捲動自動收合檢索面板前，檢查 `document.activeElement` 是否位於 `#filterControlsWrapper` 內，避免輸入關鍵字時誤收合面板。
+* [x] **搜尋防抖與輸入法（IME）組字處理**：於 [`filters.js`](file:///Users/ckchang/Library/Mobile%20Documents/iCloud~md~obsidian/Documents/Notes/reading-log/js/filters.js#L186-L191) 為 `searchInput` 加入 150 至 250 ms 防抖（debounce）並監聽 `compositionstart` 與 `compositionend`。
+* [x] **空狀態引導、載入效能與動畫偏好**：於 [`bookshelf.js`](file:///Users/ckchang/Library/Mobile%20Documents/iCloud~md~obsidian/Documents/Notes/reading-log/js/bookshelf.js#L7-L23) 三座書架皆無符合書目時提供「重設所有條件」按鈕；於 [`css/style.css`](file:///Users/ckchang/Library/Mobile%20Documents/iCloud~md~obsidian/Documents/Notes/reading-log/css/style.css#L185-L194) 支援 `@media (prefers-reduced-motion: reduce)`；評估預編譯 Tailwind CSS 取代執行期 CDN JIT 腳本（[`index.html`](file:///Users/ckchang/Library/Mobile%20Documents/iCloud~md~obsidian/Documents/Notes/reading-log/index.html#L29)）。
 
 ### 4. 檢索與篩選維度擴充
 * [ ] **出版年份區間滑桿**：支援依據書籍出版年代區間進行雙向範圍篩選。

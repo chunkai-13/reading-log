@@ -49,26 +49,50 @@ function setView(viewName, options = {}) {
   const inactiveBtnClass = "px-1.5 sm:px-3 py-1 sm:py-1.5 text-[11px] sm:text-xs rounded transition flex items-center gap-1 sm:gap-1.5 text-[#a88d72] hover:text-[#f5ebd7]";
   const activeBtnClass = "px-1.5 sm:px-3 py-1 sm:py-1.5 text-[11px] sm:text-xs rounded transition flex items-center gap-1 sm:gap-1.5 bg-[#4a2e1b] text-[#f5ebd7] font-medium shadow";
 
-  if (viewCardBtn) viewCardBtn.className = inactiveBtnClass;
-  if (viewShelfBtn) viewShelfBtn.className = inactiveBtnClass;
-  if (viewStatsBtn) viewStatsBtn.className = inactiveBtnClass;
-  if (viewSeriesBtn) viewSeriesBtn.className = inactiveBtnClass;
+  if (viewCardBtn) {
+    viewCardBtn.className = inactiveBtnClass;
+    viewCardBtn.setAttribute('aria-pressed', 'false');
+  }
+  if (viewShelfBtn) {
+    viewShelfBtn.className = inactiveBtnClass;
+    viewShelfBtn.setAttribute('aria-pressed', 'false');
+  }
+  if (viewStatsBtn) {
+    viewStatsBtn.className = inactiveBtnClass;
+    viewStatsBtn.setAttribute('aria-pressed', 'false');
+  }
+  if (viewSeriesBtn) {
+    viewSeriesBtn.className = inactiveBtnClass;
+    viewSeriesBtn.setAttribute('aria-pressed', 'false');
+  }
 
   if (viewName === 'card') {
     if (cardCatalogView) cardCatalogView.classList.remove('hidden');
-    if (viewCardBtn) viewCardBtn.className = activeBtnClass;
+    if (viewCardBtn) {
+      viewCardBtn.className = activeBtnClass;
+      viewCardBtn.setAttribute('aria-pressed', 'true');
+    }
     renderCardCatalog();
   } else if (viewName === 'shelf') {
     if (bookshelfView) bookshelfView.classList.remove('hidden');
-    if (viewShelfBtn) viewShelfBtn.className = activeBtnClass;
+    if (viewShelfBtn) {
+      viewShelfBtn.className = activeBtnClass;
+      viewShelfBtn.setAttribute('aria-pressed', 'true');
+    }
     renderBookshelves();
   } else if (viewName === 'stats') {
     if (statsView) statsView.classList.remove('hidden');
-    if (viewStatsBtn) viewStatsBtn.className = activeBtnClass;
+    if (viewStatsBtn) {
+      viewStatsBtn.className = activeBtnClass;
+      viewStatsBtn.setAttribute('aria-pressed', 'true');
+    }
     renderStats();
   } else if (viewName === 'series') {
     if (seriesView) seriesView.classList.remove('hidden');
-    if (viewSeriesBtn) viewSeriesBtn.className = activeBtnClass;
+    if (viewSeriesBtn) {
+      viewSeriesBtn.className = activeBtnClass;
+      viewSeriesBtn.setAttribute('aria-pressed', 'true');
+    }
     renderSeries();
   }
 
@@ -104,7 +128,10 @@ function toggleFavorite(bookId) {
 
   renderCardCatalog();
   if (bookshelfView && !bookshelfView.classList.contains('hidden')) renderBookshelves();
-  if (currentActiveBook && currentActiveBook.id === numericId) updateModalFavBtnState();
+  if (currentActiveBook && currentActiveBook.id === numericId) {
+    updateModalFavBtnState();
+    if (typeof updateModalNavButtonsState === 'function') updateModalNavButtonsState();
+  }
 }
 
 if (modalFavBtn) {
@@ -113,25 +140,38 @@ if (modalFavBtn) {
   });
 }
 
-// 只看已收藏切換
-if (btnFavOnly) {
-  btnFavOnly.addEventListener('click', () => {
-    onlyShowFavorites = !onlyShowFavorites;
-    if (onlyShowFavorites) {
-      btnFavOnly.className = "px-2.5 py-1.5 bg-[#6b4528] text-[#fbf6ed] border border-[#a87449] rounded text-xs font-sans-ui flex items-center gap-1.5 shadow";
-      if (favIcon) favIcon.className = "w-3.5 h-3.5 text-[#ffd17d] fill-current";
-      showToast('已切換為僅顯示珍藏書目', 'info');
-    } else {
-      btnFavOnly.className = "px-2.5 py-1.5 bg-[#170e08] hover:bg-[#311f14] border border-[#5a3a24] text-[#f2e6cf] rounded text-xs font-sans-ui flex items-center gap-1.5 shadow-sm";
-      if (favIcon) favIcon.className = "w-3.5 h-3.5 text-[#8a6f52]";
-    }
+// 集中式僅顯示珍藏狀態控制
+function setOnlyShowFavorites(nextState, options = {}) {
+  onlyShowFavorites = Boolean(nextState);
+  if (btnFavOnly) {
+    btnFavOnly.setAttribute('aria-pressed', onlyShowFavorites ? 'true' : 'false');
+    btnFavOnly.className = onlyShowFavorites
+      ? "px-2.5 py-1.5 bg-[#6b4528] text-[#fbf6ed] border border-[#a87449] rounded text-xs font-sans-ui flex items-center gap-1.5 shadow"
+      : "px-2.5 py-1.5 bg-[#170e08] hover:bg-[#311f14] border border-[#5a3a24] text-[#f2e6cf] rounded text-xs font-sans-ui flex items-center gap-1.5 shadow-sm";
+  }
+  if (favIcon) {
+    favIcon.className = onlyShowFavorites
+      ? "w-3.5 h-3.5 text-[#ffd17d] fill-current"
+      : "w-3.5 h-3.5 text-[#8a6f52]";
+  }
+  if (!options.silentToast && onlyShowFavorites && typeof showToast === 'function') {
+    showToast('已切換為僅顯示珍藏書目', 'info');
+  }
+  if (!options.skipUpdate) {
     if (typeof triggerFilterUpdate === 'function') {
-      triggerFilterUpdate({ silentSwitchToast: onlyShowFavorites });
+      triggerFilterUpdate({ silentSwitchToast: onlyShowFavorites && !options.silentToast });
     } else {
       renderCardCatalog();
       if (bookshelfView && !bookshelfView.classList.contains('hidden')) renderBookshelves();
       if (typeof updateMobileFilterBadge === 'function') updateMobileFilterBadge();
     }
+  }
+}
+
+// 只看已收藏切換
+if (btnFavOnly) {
+  btnFavOnly.addEventListener('click', () => {
+    setOnlyShowFavorites(!onlyShowFavorites);
   });
 }
 

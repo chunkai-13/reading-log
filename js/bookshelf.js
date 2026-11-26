@@ -3,14 +3,67 @@
  * 包含：各年度原木層板渲染、書脊物理厚度與齊平高度演算、觸覺抽取動態微互動
  */
 
+// 綁定書架區事件委派（點擊書脊開窗、鍵盤 Enter/Space、空狀態重設篩選）
+function bindBookshelfActionDelegation() {
+  const container = document.getElementById('bookshelfView');
+  if (!container || container.dataset.shelfEventsBound === '1') return;
+  container.dataset.shelfEventsBound = '1';
+
+  container.addEventListener('click', (e) => {
+    const actionEl = e.target && typeof e.target.closest === 'function'
+      ? e.target.closest('[data-action]')
+      : null;
+    if (!actionEl || !container.contains(actionEl)) return;
+
+    const action = actionEl.dataset.action;
+    if (action === 'open-book') {
+      if (typeof openBookModal === 'function') {
+        openBookModal(Number(actionEl.dataset.bookId));
+      }
+    } else if (action === 'reset-filters') {
+      if (typeof resetAllFilters === 'function') {
+        resetAllFilters();
+      }
+    }
+  });
+
+  container.addEventListener('keydown', (e) => {
+    if (e.key !== 'Enter' && e.key !== ' ') return;
+    const actionEl = e.target && typeof e.target.closest === 'function'
+      ? e.target.closest('[data-action="open-book"]')
+      : null;
+    if (!actionEl || !container.contains(actionEl)) return;
+
+    const tag = actionEl.tagName;
+    if (tag === 'BUTTON' || tag === 'A') return;
+
+    e.preventDefault();
+    if (typeof openBookModal === 'function') {
+      openBookModal(Number(actionEl.dataset.bookId));
+    }
+  });
+}
+
 // 渲染典藏原木書架模式 (Bookshelf View)
 function renderBookshelves() {
+  bindBookshelfActionDelegation();
+
   const filtered = getFilteredBooks();
   const shelf2026 = document.getElementById('shelf2026');
   const shelf2025 = document.getElementById('shelf2025');
   const shelf2024 = document.getElementById('shelf2024');
 
   if (!shelf2026 || !shelf2025 || !shelf2024) return;
+
+  const allEmpty = filtered.length === 0;
+  const emptyStateEl = document.getElementById('bookshelfEmptyState');
+  if (emptyStateEl) {
+    emptyStateEl.classList.toggle('hidden', !allEmpty);
+    ['shelfSection2026', 'shelfSection2025', 'shelfSection2024'].forEach(sectionId => {
+      const sectionEl = document.getElementById(sectionId);
+      if (sectionEl) sectionEl.classList.toggle('hidden', allEmpty);
+    });
+  }
 
   const byYear = { 2026: [], 2025: [], 2024: [] };
   filtered.forEach(book => {
@@ -82,7 +135,8 @@ function renderBookshelves() {
 
       return `
         <div class="book-spine" 
-             onclick="openBookModal(${bookId})" 
+             data-action="open-book"
+             data-book-id="${bookId}"
              title="《${safeTitle}》- ${safeAuthor} (點擊抽閱)"
              tabindex="0"
              role="button"

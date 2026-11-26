@@ -29,6 +29,49 @@ if (modalNextBtn) modalNextBtn.addEventListener('click', () => navigateModalBook
 const shortcutsModal = document.getElementById('shortcutsModal');
 const btnShortcutsHelp = document.getElementById('btnShortcutsHelp');
 const shortcutsModalCloseBtn = document.getElementById('shortcutsModalCloseBtn');
+let lastFocusedBeforeModal = null;
+
+function getModalFocusableElements(modalEl) {
+  if (!modalEl || typeof modalEl.querySelectorAll !== 'function') return [];
+  const selector = 'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+  return Array.from(modalEl.querySelectorAll(selector)).filter((el) => {
+    if (el.classList && el.classList.contains('hidden')) return false;
+    if ('offsetParent' in el && el.offsetParent !== undefined && el.offsetParent === null) {
+      return false;
+    }
+    return true;
+  });
+}
+
+function syncModalBodyScrollLock() {
+  if (document.body && document.body.style) {
+    const isBookOpen = Boolean(bookModal && !bookModal.classList.contains('hidden'));
+    const isShortcutsOpen = Boolean(shortcutsModal && !shortcutsModal.classList.contains('hidden'));
+    document.body.style.overflow = (isBookOpen || isShortcutsOpen) ? 'hidden' : '';
+  }
+}
+
+function activateModalFocus(modalEl) {
+  if (!modalEl) return;
+  if (document.activeElement && (!modalEl.contains || !modalEl.contains(document.activeElement))) {
+    lastFocusedBeforeModal = document.activeElement;
+  }
+  syncModalBodyScrollLock();
+  const focusables = getModalFocusableElements(modalEl);
+  if (focusables.length > 0 && typeof focusables[0].focus === 'function') {
+    focusables[0].focus();
+  }
+}
+
+function restoreModalFocus() {
+  syncModalBodyScrollLock();
+  const isBookOpen = Boolean(bookModal && !bookModal.classList.contains('hidden'));
+  const isShortcutsOpen = Boolean(shortcutsModal && !shortcutsModal.classList.contains('hidden'));
+  if (!isBookOpen && !isShortcutsOpen && lastFocusedBeforeModal && typeof lastFocusedBeforeModal.focus === 'function') {
+    lastFocusedBeforeModal.focus();
+    lastFocusedBeforeModal = null;
+  }
+}
 
 function toggleShortcutsModal(open) {
   if (!shortcutsModal) return;
@@ -42,6 +85,11 @@ function toggleShortcutsModal(open) {
     shortcutsModal.classList.remove('hidden');
   } else {
     shortcutsModal.classList.add('hidden');
+  }
+  if (!shortcutsModal.classList.contains('hidden')) {
+    activateModalFocus(shortcutsModal);
+  } else {
+    restoreModalFocus();
   }
 }
 
@@ -70,9 +118,40 @@ window.addEventListener('keydown', (e) => {
     }
     if (isEditingText && searchInput) {
       searchInput.value = '';
+      if (typeof cancelPendingSearchDebounce === 'function') cancelPendingSearchDebounce();
       triggerFilterUpdate();
       searchInput.blur();
     }
+    return;
+  }
+
+  // 彈窗開啟時的焦點循環 (Focus Trap) 與背景快捷鍵隔離
+  const isShortcutsOpen = shortcutsModal && !shortcutsModal.classList.contains('hidden');
+  const isBookOpen = bookModal && !bookModal.classList.contains('hidden');
+  if (e.key === 'Tab' && (isShortcutsOpen || isBookOpen)) {
+    const activeModal = isShortcutsOpen ? shortcutsModal : bookModal;
+    const focusables = getModalFocusableElements(activeModal);
+    if (focusables.length === 0) {
+      e.preventDefault();
+      return;
+    }
+    const first = focusables[0];
+    const last = focusables[focusables.length - 1];
+    if (e.shiftKey) {
+      if (document.activeElement === first || (activeModal.contains && !activeModal.contains(document.activeElement))) {
+        e.preventDefault();
+        last.focus();
+      }
+    } else {
+      if (document.activeElement === last || (activeModal.contains && !activeModal.contains(document.activeElement))) {
+        e.preventDefault();
+        first.focus();
+      }
+    }
+    return;
+  }
+
+  if (isShortcutsOpen && !(e.key === '?' || (e.shiftKey && e.key === '/'))) {
     return;
   }
 
@@ -156,6 +235,9 @@ function setMobileFilterState(open) {
     filterControlsWrapper.classList.remove('mobile-expanded');
     if (mobileFilterChevron) mobileFilterChevron.classList.remove('rotate-180');
   }
+  if (mobileFilterToggleBtn) {
+    mobileFilterToggleBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+  }
 }
 
 if (mobileFilterToggleBtn) {
@@ -203,7 +285,11 @@ window.addEventListener('scroll', () => {
   if (window.innerWidth < 1024) {
     if (currentScrollY > lastScrollY + 25 && currentScrollY > 70) {
       if (filterControlsWrapper && filterControlsWrapper.classList.contains('mobile-expanded')) {
-        setMobileFilterState(false);
+        const activeEl = document.activeElement;
+        const isEditingInFilter = Boolean(activeEl && filterControlsWrapper && typeof filterControlsWrapper.contains === 'function' && filterControlsWrapper.contains(activeEl));
+        if (!isEditingInFilter) {
+          setMobileFilterState(false);
+        }
       }
     }
   }

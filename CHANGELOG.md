@@ -4,6 +4,20 @@
 
 ---
 
+## [v1.1.0] - 2026-11-26
+
+### 體驗、無障礙與效能加強
+* **無障礙（a11y）與鍵盤操作補全**：為 `js/bookshelf.js` 書脊與 `js/views.js` 封面、書名點擊區補上 `Enter` / 空白鍵觸發與 `role="button"`、`tabindex="0"`、`aria-label`；為 `index.html` `#bookModal` 與 `#shortcutsModal` 補上 `role="dialog"`、`aria-modal="true"`、`aria-labelledby`；於 `js/shortcuts.js` 實作彈窗 Focus Trap、開啟時鎖定背景捲動與關閉時還原焦點；為 `#filteredCount` 補上 `aria-live="polite"`，並補齊表單與按鈕之 `aria-label`、`aria-pressed`、`aria-expanded`。
+* **單冊邊界防呆與珍藏狀態集中管理**：於 `js/views.js` 新增 `updateModalNavButtonsState()`，在篩選結果 `<= 1` 冊時停用 `#modalPrevBtn` 與 `#modalNextBtn` 並視覺降階；於 `js/app.js` 抽出 `setOnlyShowFavorites()` 集中管理 `onlyShowFavorites` 與 `btnFavOnly` 樣式/屬性同步。
+* **行動版虛擬鍵盤捲動收合保護**：於 `js/shortcuts.js` 捲動監聽器加入 `document.activeElement` 檢查，避免使用者於 `#filterControlsWrapper` 內輸入關鍵字時誤收合檢索面板。
+* **搜尋防抖與 IME 組字處理**：於 `js/filters.js` 為 `#searchInput` 加入 180 ms 防抖（debounce）與 `compositionstart` / `compositionend` 監聽，並於重設與 `Esc` 清空時取消待執行計時器。
+* **空狀態引導、動畫偏好與載入評估**：於 `index.html` 與 `js/bookshelf.js` 新增三座書架全空引導卡片 `#bookshelfEmptyState`（「重設所有條件」按鈕）；於 `css/style.css` 新增 `@media (prefers-reduced-motion: reduce)`；於 `index.html` 加入 `gstatic` `preconnect`，並於 `docs/handoff.md` 記錄 ADR-0008 Tailwind CSS 預編譯評估與暫緩決策。
+
+### 驗證結果
+* JavaScriptCore 無障礙與互動測試（94 項斷言）全數通過，所有核心 JS 檔案皆維持 600 行以內（ADR-0001）；並於本地瀏覽器實測通過（Zero Console Errors）。
+
+---
+
 ## [v1.0.2] - 2026-11-26
 
 ### 顯示與 UI / RWD Bug 修復

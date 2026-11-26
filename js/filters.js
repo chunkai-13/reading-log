@@ -3,6 +3,25 @@
  * 職責：負責將 DOM 輸入事件轉換為查詢參數物件，調用 CatalogQueryEngine，並更新視角與膠囊標籤。
  */
 
+let searchDebounceTimer = null;
+let isSearchComposing = false;
+const SEARCH_DEBOUNCE_MS = 180;
+
+function cancelPendingSearchDebounce() {
+  if (searchDebounceTimer) {
+    clearTimeout(searchDebounceTimer);
+    searchDebounceTimer = null;
+  }
+}
+
+function scheduleSearchFilterUpdate() {
+  cancelPendingSearchDebounce();
+  searchDebounceTimer = setTimeout(() => {
+    searchDebounceTimer = null;
+    triggerFilterUpdate();
+  }, SEARCH_DEBOUNCE_MS);
+}
+
 // 取得目前檢索與篩選條件物件
 function getCurrentFilterCriteria() {
   return {
@@ -167,17 +186,17 @@ function renderActiveFilterPills() {
 
 // 重設所有檢索與排序條件
 function resetAllFilters() {
+  cancelPendingSearchDebounce();
   if (searchInput) searchInput.value = '';
   if (yearFilter) yearFilter.value = 'ALL';
   if (categoryFilter) categoryFilter.value = 'ALL';
   if (seriesFilter) seriesFilter.value = 'ALL';
   if (statusFilter) statusFilter.value = 'ALL';
   if (sortFilter) sortFilter.value = 'DEFAULT';
-  if (typeof onlyShowFavorites !== 'undefined') onlyShowFavorites = false;
-
-  if (btnFavOnly) {
-    btnFavOnly.className = "px-2.5 py-1.5 bg-[#170e08] hover:bg-[#311f14] border border-[#5a3a24] text-[#f2e6cf] rounded text-xs font-sans-ui flex items-center gap-1.5 shadow-sm";
-    if (favIcon) favIcon.className = "w-3.5 h-3.5 text-[#8a6f52]";
+  if (typeof setOnlyShowFavorites === 'function') {
+    setOnlyShowFavorites(false, { silentToast: true, skipUpdate: true });
+  } else if (typeof onlyShowFavorites !== 'undefined') {
+    onlyShowFavorites = false;
   }
   triggerFilterUpdate({ silentSwitchToast: true });
   showToast('已重設所有檢索與排序條件', 'info');
@@ -207,8 +226,17 @@ function triggerFilterUpdate(options = {}) {
 if (btnResetFilter) btnResetFilter.addEventListener('click', resetAllFilters);
 
 if (searchInput) {
-  searchInput.addEventListener('input', () => {
+  searchInput.addEventListener('compositionstart', () => {
+    isSearchComposing = true;
+  });
+  searchInput.addEventListener('compositionend', () => {
+    isSearchComposing = false;
+    cancelPendingSearchDebounce();
     triggerFilterUpdate();
+  });
+  searchInput.addEventListener('input', () => {
+    if (isSearchComposing) return;
+    scheduleSearchFilterUpdate();
   });
 }
 if (yearFilter) {
