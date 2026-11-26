@@ -1,6 +1,6 @@
 # 專案交接與架構決策手冊（Project Handoff & Architecture Decisions）
 
-最後更新時間：2026-11-06
+最後更新時間：2026-11-26
 
 ---
 
@@ -208,33 +208,75 @@
    ```
 4. 驗證終端機輸出解析書籍數量（確認無解析錯誤）。
 
-### 2. 部署至 GitHub Pages
-1. 檢視檔案變更狀態：
+### 2. 部署至 GitHub Pages（每次調整強制同步與版本紀錄規範）
+1. 更新版本紀錄與交接文件：於 [`reading-log/CHANGELOG.md`](file:///Users/ckchang/Library/Mobile%20Documents/iCloud~md~obsidian/Documents/Notes/reading-log/CHANGELOG.md) 新增對應版本條目與變更摘要，並於本文件更新「最後更新時間」與待辦勾選狀態。
+2. 依語意化版本（SemVer：`vX.Y.Z`）遞增版本號：
+   * Bug 修復或微調：遞增 `PATCH`（例如 `v1.0.1`）。
+   * 新增相容功能：遞增 `MINOR`（例如 `v1.1.0`）。
+   * 重大架構或破壞性變更：遞增 `MAJOR`（例如 `v2.0.0`）。
+3. 檢視檔案變更狀態：
    ```bash
    git status
    ```
-2. 提交變更並推播至遠端倉儲：
+4. 提交變更、建立 Annotated Tag 並推播至遠端倉儲：
    ```bash
    git add .
-   git commit -m "docs: update library database and notes"
-   git push origin main
+   git commit -m "<type>(<scope>): <summary>"
+   git tag -a vX.Y.Z -m "vX.Y.Z: <版本摘要>"
+   git push origin main vX.Y.Z
    ```
-3. 前往 GitHub Pages 確認自動部署完成。
+5. 前往 GitHub Pages 確認自動部署完成。
+
+### 3. 版本歷程摘要
+完整變更細節請參閱 [`reading-log/CHANGELOG.md`](file:///Users/ckchang/Library/Mobile%20Documents/iCloud~md~obsidian/Documents/Notes/reading-log/CHANGELOG.md)：
+* **`v1.0.1`（2026-11-26）**：修復 10 項操作與功能 Bug（含視角四與引文複製 `ArchiveRepository` 介面錯誤、`PAGES_DESC` 移除、系列年度交集、視角切換回饋、`bookModal` 快捷鍵隔離、剪貼簿降級、SVG 趨勢圖動態節點、0 冊匯出防護、事件委派與圖表 XSS 跳脫）。
+* **`v1.0.0`（2026-11-13）**：基準版本（`d9ae76a`），完成模組化拆分、三大深模組架構重構與前端資安防禦部署。
 
 ---
 
 ## 六、 待辦事項與未來功能規劃（Backlog）
 
-### 1. 檢索與篩選維度擴充
+### 1. 操作與功能 Bug 修復（2026-11-26 全站查驗）
+* [x] **[Critical] 修復 `repo.getAll()` 方法不存在導致視角四空白並中斷初始化**：[`views.js`](file:///Users/ckchang/Library/Mobile%20Documents/iCloud~md~obsidian/Documents/Notes/reading-log/js/views.js#L222) 第 222 行 `getSeriesCover()` 誤呼叫 `repo.getAll()`，導致首頁啟動（[`app.js`](file:///Users/ckchang/Library/Mobile%20Documents/iCloud~md~obsidian/Documents/Notes/reading-log/js/app.js#L199-L202)）及切換視角四時拋出 `TypeError` 且中斷 `updateMobileFilterBadge()`；應改為呼叫 [`archive-repository.js`](file:///Users/ckchang/Library/Mobile%20Documents/iCloud~md~obsidian/Documents/Notes/reading-log/js/archive-repository.js#L91-L205) 匯出之 `repo.getAllBooks()`。
+* [x] **[Critical] 修復 `repo.getById()` 方法不存在導致「複製引文」與快捷鍵 `C` 失效**：[`app.js`](file:///Users/ckchang/Library/Mobile%20Documents/iCloud~md~obsidian/Documents/Notes/reading-log/js/app.js#L152) 第 152 行 `copyCitation()` 誤呼叫 `repo.getById(numericId)`，導致按鈕與快捷鍵 `C` 拋出 `TypeError`；應改為呼叫 [`archive-repository.js`](file:///Users/ckchang/Library/Mobile%20Documents/iCloud~md~obsidian/Documents/Notes/reading-log/js/archive-repository.js#L76-L205) 匯出之 `repo.getBook(numericId)`。
+* [x] **[High] 修復 `PAGES_DESC` 排序依賴不存在的 `pages` 欄位**：[`books-data.js`](file:///Users/ckchang/Library/Mobile%20Documents/iCloud~md~obsidian/Documents/Notes/reading-log/js/books-data.js) 全數 92 冊均無 `pages` 欄位，致使 [`query-engine.js`](file:///Users/ckchang/Library/Mobile%20Documents/iCloud~md~obsidian/Documents/Notes/reading-log/js/query-engine.js#L77-L81) 退化為預設排序且 [`views.js`](file:///Users/ckchang/Library/Mobile%20Documents/iCloud~md~obsidian/Documents/Notes/reading-log/js/views.js#L121) 頁數標籤不顯示；應補齊 `pages` 數值，或移除 [`index.html`](file:///Users/ckchang/Library/Mobile%20Documents/iCloud~md~obsidian/Documents/Notes/reading-log/index.html#L195) 與 `query-engine.js` 之 `PAGES_DESC` 選項。
+* [x] **[Medium] 修復選取系列時靜默清除年度條件的不對稱行為**：移除 [`filters.js`](file:///Users/ckchang/Library/Mobile%20Documents/iCloud~md~obsidian/Documents/Notes/reading-log/js/filters.js#L204-L212) 第 206 至 208 行於 `seriesFilter` 變更時強制重設 `yearFilter.value = 'ALL'` 之邏輯，使「年度 + 系列」交集行為一致。
+* [x] **[Medium] 補強停留在視角三或視角四時操作頂部篩選與重設之回饋**：於 [`filters.js`](file:///Users/ckchang/Library/Mobile%20Documents/iCloud~md~obsidian/Documents/Notes/reading-log/js/filters.js#L157-L218) 統一由 `triggerFilterUpdate()` 處理各篩選與重設事件，並於處於 `#statsView` 或 `#seriesView` 時自動切回卡片視角或顯示引導提示。
+* [x] **[Medium] 防止 `bookModal` 開啟時按 `?` 疊加開啟 `shortcutsModal`**：於 [`shortcuts.js`](file:///Users/ckchang/Library/Mobile%20Documents/iCloud~md~obsidian/Documents/Notes/reading-log/js/shortcuts.js#L76-L108) 之 `isBookModalOpen` 區塊攔截 `?` 鍵，或於開啟指南彈窗前確認無其他彈窗開啟。
+* [x] **[Medium] 補齊剪貼簿寫入環境檢查與降級機制**：抽取 [`app.js`](file:///Users/ckchang/Library/Mobile%20Documents/iCloud~md~obsidian/Documents/Notes/reading-log/js/app.js#L155-L176) 共用複製函式，於不支援 `navigator.clipboard.writeText`（如 `file://` 環境）時降級採用隱藏 `<textarea>` 搭配 `document.execCommand('copy')`。
+* [x] **[Medium] 移除 SVG 趨勢圖 3 節點上限與空年度硬編碼回退**：修改 [`charts.js`](file:///Users/ckchang/Library/Mobile%20Documents/iCloud~md~obsidian/Documents/Notes/reading-log/js/charts.js#L49-L62) 依點陣列長度動態串接貝茲路徑，並移除第 261 至 263 行之 `|| 32`、`|| 38`、`|| 22` 硬編碼預設數字。
+* [x] **[Low] 空結果狀態（0 冊）禁止執行無效匯出**：於 [`app.js`](file:///Users/ckchang/Library/Mobile%20Documents/iCloud~md~obsidian/Documents/Notes/reading-log/js/app.js#L169-L182) 檢查 `list.length === 0`，提早返回並提示「當前篩選結果為 0 冊，無書目可匯出」。
+* [x] **[Low] 消除 Inline `onclick` 字串拼接與未跳脫圖表標籤**：將 [`views.js`](file:///Users/ckchang/Library/Mobile%20Documents/iCloud~md~obsidian/Documents/Notes/reading-log/js/views.js#L196-L308) 改用 `data-*` 屬性搭配事件委派，並對 [`charts.js`](file:///Users/ckchang/Library/Mobile%20Documents/iCloud~md~obsidian/Documents/Notes/reading-log/js/charts.js#L171-L235) 之標籤補上 `escapeHtml()`。
+
+### 2. 顯示與 UI / RWD Bug 修復（2026-11-26 全站查驗）
+* [ ] **[High] 修復桌面 1280px 導覽列右側「十大系列專題」分頁裁切**：於 [`index.html`](file:///Users/ckchang/Library/Mobile%20Documents/iCloud~md~obsidian/Documents/Notes/reading-log/index.html#L103-L137) 為 `#filterControlsWrapper` 補上 `lg:flex min-w-0`，或改為 `xl:flex-row` 才單列並排，避免在 1024px 至 1280px 區間與視角切換器互相擠壓溢出。
+* [ ] **[High] 修復手機 375px `bookModal` 控制鈕遮蓋英文副標**：於 [`index.html`](file:///Users/ckchang/Library/Mobile%20Documents/iCloud~md~obsidian/Documents/Notes/reading-log/index.html#L476-L493) 為行動版標題容器補上 `pt-10 sm:pt-0`，或將右上角 `‹`、`›`、`✕` 改為正常流頂部右對齊列，避免覆蓋 `SPECIAL COLLECTION ARCHIVE`。
+* [ ] **[High] 修復手機 375px 導覽列 `#mainNav` 首列並排水平溢出**：於 [`index.html`](file:///Users/ckchang/Library/Mobile%20Documents/iCloud~md~obsidian/Documents/Notes/reading-log/index.html#L106-L134) 精簡行動版「檢索與篩選」文案或縮小按鈕內距 `px-1.5`，並為外層補上 `flex-wrap` 消除水平捲軸。
+* [ ] **[Medium] 同步視角二篩選後三座書架標題「共 XX 冊」並處理空架**：將 [`index.html`](file:///Users/ckchang/Library/Mobile%20Documents/iCloud~md~obsidian/Documents/Notes/reading-log/index.html#L269-L300) 書架標題冊數改為動態 `<span>`，並於 [`bookshelf.js`](file:///Users/ckchang/Library/Mobile%20Documents/iCloud~md~obsidian/Documents/Notes/reading-log/js/bookshelf.js#L117-L119) 即時更新篩選後冊數。
+* [ ] **[Medium] 聯動下拉選單括號冊數與動態化頁內硬編碼統計**：由 `ArchiveRepository.getFacetCounts()` 統一驅動 [`filters.js`](file:///Users/ckchang/Library/Mobile%20Documents/iCloud~md~obsidian/Documents/Notes/reading-log/js/filters.js#L234-L303)、`statusFilter`（[`index.html`](file:///Users/ckchang/Library/Mobile%20Documents/iCloud~md~obsidian/Documents/Notes/reading-log/index.html#L184-L188)）以及頂部牌匾、視角三、視角四靜態數字（[`index.html`](file:///Users/ckchang/Library/Mobile%20Documents/iCloud~md~obsidian/Documents/Notes/reading-log/index.html#L74-L96)）。
+* [ ] **[Medium] 改善手機 375px 歷年走勢圖 SVG 縮放字級過小問題**：為 [`charts.js`](file:///Users/ckchang/Library/Mobile%20Documents/iCloud~md~obsidian/Documents/Notes/reading-log/js/charts.js#L20-L21) 外層容器加上 `overflow-x-auto` 與 `min-w-[480px]`，或針對窄螢幕放大字級與調整 `viewBox`。
+* [ ] **[Medium] 修復頂部匾額主標題「靜謐藏書閣」在 375px 與 768px 斷字折行**：於 [`index.html`](file:///Users/ckchang/Library/Mobile%20Documents/iCloud~md~obsidian/Documents/Notes/reading-log/index.html#L44-L47) 之 `<h1>` 補上 `flex-wrap`，並於主標 `<span>` 補上 `whitespace-nowrap`。
+* [ ] **[Medium] 補強 `bookModal` 375px 底部按鈕列折行與長書名斷行保護**：於 [`index.html`](file:///Users/ckchang/Library/Mobile%20Documents/iCloud~md~obsidian/Documents/Notes/reading-log/index.html#L523-L557) 第 557 行按鈕群組容器補上 `flex-wrap`，第 523 行 `#modalTitle` 補上 `break-words`。
+* [ ] **[Low] 修正視角一卡片索書號於窄寬度遭截斷**：將 [`views.js`](file:///Users/ckchang/Library/Mobile%20Documents/iCloud~md~obsidian/Documents/Notes/reading-log/js/views.js#L73-L77) 索書號容器改為 `flex-wrap` 以完整呈現索書號。
+* [ ] **[Low] 封面破圖降級後移除流光骨架動畫類別 `.cover-shimmer`**：於 [`utils.js`](file:///Users/ckchang/Library/Mobile%20Documents/iCloud~md~obsidian/Documents/Notes/reading-log/js/utils.js#L209-L213) `if (container)` 內補上 `container.classList.remove('cover-shimmer')`。
+
+### 3. 體驗、無障礙與效能加強項目（2026-11-26 全站查驗）
+* [ ] **無障礙（a11y）與鍵盤操作補全**：為 [`bookshelf.js`](file:///Users/ckchang/Library/Mobile%20Documents/iCloud~md~obsidian/Documents/Notes/reading-log/js/bookshelf.js#L84-L90) 書脊與 [`views.js`](file:///Users/ckchang/Library/Mobile%20Documents/iCloud~md~obsidian/Documents/Notes/reading-log/js/views.js#L48-L91) 封面、書名點擊區補上 `Enter` 與空白鍵觸發及語意屬性；為 [`index.html`](file:///Users/ckchang/Library/Mobile%20Documents/iCloud~md~obsidian/Documents/Notes/reading-log/index.html#L472-L574) `#bookModal` 與 `#shortcutsModal` 補上 `role="dialog"`、`aria-modal="true"`、Focus Trap 及開啟時鎖定背景捲動；為 `#filteredCount`（[`index.html`](file:///Users/ckchang/Library/Mobile%20Documents/iCloud~md~obsidian/Documents/Notes/reading-log/index.html#L228)）補上 `aria-live="polite"`，並補齊表單與純圖示按鈕之 `aria-label`、`aria-pressed`。
+* [ ] **單冊邊界防呆與珍藏按鈕狀態集中管理**：於 [`views.js`](file:///Users/ckchang/Library/Mobile%20Documents/iCloud~md~obsidian/Documents/Notes/reading-log/js/views.js#L326-L404) 在篩選僅剩 1 冊或 0 冊時停用 `#modalPrevBtn` 與 `#modalNextBtn` 並給予視覺降階；統一封裝 `onlyShowFavorites`（[`app.js`](file:///Users/ckchang/Library/Mobile%20Documents/iCloud~md~obsidian/Documents/Notes/reading-log/js/app.js#L8)）與 `btnFavOnly` 樣式切換邏輯。
+* [ ] **行動版虛擬鍵盤捲動收合保護**：於 [`shortcuts.js`](file:///Users/ckchang/Library/Mobile%20Documents/iCloud~md~obsidian/Documents/Notes/reading-log/js/shortcuts.js#L194-L200) 捲動自動收合檢索面板前，檢查 `document.activeElement` 是否位於 `#filterControlsWrapper` 內，避免輸入關鍵字時誤收合面板。
+* [ ] **搜尋防抖與輸入法（IME）組字處理**：於 [`filters.js`](file:///Users/ckchang/Library/Mobile%20Documents/iCloud~md~obsidian/Documents/Notes/reading-log/js/filters.js#L186-L191) 為 `searchInput` 加入 150 至 250 ms 防抖（debounce）並監聽 `compositionstart` 與 `compositionend`。
+* [ ] **空狀態引導、載入效能與動畫偏好**：於 [`bookshelf.js`](file:///Users/ckchang/Library/Mobile%20Documents/iCloud~md~obsidian/Documents/Notes/reading-log/js/bookshelf.js#L7-L23) 三座書架皆無符合書目時提供「重設所有條件」按鈕；於 [`css/style.css`](file:///Users/ckchang/Library/Mobile%20Documents/iCloud~md~obsidian/Documents/Notes/reading-log/css/style.css#L185-L194) 支援 `@media (prefers-reduced-motion: reduce)`；評估預編譯 Tailwind CSS 取代執行期 CDN JIT 腳本（[`index.html`](file:///Users/ckchang/Library/Mobile%20Documents/iCloud~md~obsidian/Documents/Notes/reading-log/index.html#L29)）。
+
+### 4. 檢索與篩選維度擴充
 * [ ] **出版年份區間滑桿**：支援依據書籍出版年代區間進行雙向範圍篩選。
 * [ ] **標籤多選聯集/交集切換**：提供多標籤勾選面板，支援「同時具備」或「符合任一」標籤之條件篩選。
 
-### 2. 閱讀數據視覺化圖表
+### 5. 閱讀數據視覺化圖表
 * [ ] **年度閱讀趨勢儀表板**：整合輕量化圖表庫（如 Chart.js 或純 SVG 折線圖），呈現各月份完讀冊數。
 * [ ] **學門分佈甜甜圈圖**：以圖形化視覺呈現十大分類佔比，強化藏書分析趣味性。
 
-### 3. 主題視覺客製化
+### 6. 主題視覺客製化
 * [ ] **典藏館配色切換**：支援「深色胡桃木（現行預設）」、「晨曦羊皮紙（明亮模式）」與「深夜檔案室」三種古典館藏主題風格。
 
-### 4. 自動化發布管線
+### 7. 自動化發布管線
 * [ ] **GitHub Actions 工作流**：建立 `.github/workflows/deploy.yml`，於偵測到筆記庫更新時自動觸發建置與部署。

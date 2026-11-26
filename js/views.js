@@ -3,6 +3,60 @@
  * 包含：索書卡目錄（具備流光骨架屏與精裝封面降級）、年度與學科分析、系列專題套書與書目詳情彈窗
  */
 
+// 綁定視角容器的事件委派 (僅綁定一次)
+function handleViewActionClick(e) {
+  const actionEl = e.target && typeof e.target.closest === 'function'
+    ? e.target.closest('[data-action]')
+    : null;
+  if (!actionEl) return;
+
+  const action = actionEl.dataset ? actionEl.dataset.action : actionEl.getAttribute('data-action');
+  const bookId = actionEl.dataset && actionEl.dataset.bookId !== undefined
+    ? actionEl.dataset.bookId
+    : actionEl.getAttribute('data-book-id');
+  const category = actionEl.dataset && actionEl.dataset.category !== undefined
+    ? actionEl.dataset.category
+    : actionEl.getAttribute('data-category');
+  const series = actionEl.dataset && actionEl.dataset.series !== undefined
+    ? actionEl.dataset.series
+    : actionEl.getAttribute('data-series');
+
+  switch (action) {
+    case 'reset-filters':
+      if (typeof resetAllFilters === 'function') resetAllFilters();
+      break;
+    case 'open-book':
+      if (typeof openBookModal === 'function') openBookModal(Number(bookId));
+      break;
+    case 'toggle-favorite':
+      if (typeof toggleFavorite === 'function') toggleFavorite(Number(bookId));
+      break;
+    case 'copy-citation':
+      if (typeof copyCitation === 'function') copyCitation(Number(bookId));
+      break;
+    case 'filter-category':
+      if (typeof filterByCategory === 'function') filterByCategory(category);
+      break;
+    case 'filter-series':
+      if (typeof filterBySeries === 'function') filterBySeries(series);
+      break;
+  }
+}
+
+function bindViewActionDelegation() {
+  const containers = [
+    (typeof cardCatalogView !== 'undefined' && cardCatalogView) ? cardCatalogView : (typeof document !== 'undefined' ? document.getElementById('cardCatalogView') : null),
+    typeof document !== 'undefined' ? document.getElementById('categoryStatsList') : null,
+    typeof document !== 'undefined' ? document.getElementById('seriesStatsList') : null
+  ];
+
+  containers.forEach(container => {
+    if (!container || !container.dataset || container.dataset.delegationBound) return;
+    container.dataset.delegationBound = '1';
+    container.addEventListener('click', handleViewActionClick);
+  });
+}
+
 // 渲染索書卡目錄 (Card Catalog View)
 function renderCardCatalog() {
   const filtered = getFilteredBooks();
@@ -14,13 +68,14 @@ function renderCardCatalog() {
   if (typeof renderActiveFilterPills === 'function') renderActiveFilterPills();
 
   if (!cardCatalogView) return;
+  bindViewActionDelegation();
 
   if (filtered.length === 0) {
     cardCatalogView.innerHTML = `
       <div class="col-span-full py-16 text-center parchment-card rounded-lg p-8">
         <div class="text-3xl text-[#876543] mb-2 font-serif">無符合條件之藏書紀錄</div>
         <p class="text-sm text-[#735a43] font-sans-ui">請嘗試調整搜尋字詞、放寬學科或重設篩選條件。</p>
-        <button onclick="resetAllFilters()" class="mt-4 px-4 py-2 bg-[#3b2516] text-[#f2e6cf] rounded text-xs font-sans-ui hover:bg-[#523521]">重設所有條件</button>
+        <button type="button" data-action="reset-filters" class="mt-4 px-4 py-2 bg-[#3b2516] text-[#f2e6cf] rounded text-xs font-sans-ui hover:bg-[#523521]">重設所有條件</button>
       </div>
     `;
     return;
@@ -45,7 +100,7 @@ function renderCardCatalog() {
       <article class="parchment-card rounded-md p-4 sm:p-5 flex flex-col justify-between hover:shadow-xl transition-all duration-200 group border border-[#dfd5c3]">
         <div class="flex flex-row gap-4 items-start">
           <!-- 左側：書籍封面圖 (支援流光骨架屏與燙金精裝降級) -->
-          <div class="cover-container w-24 sm:w-28 flex-shrink-0 aspect-[2/3] rounded ${hasCover ? 'cover-shimmer' : ''} border border-[#d8c7af] shadow-sm overflow-hidden flex items-center justify-center relative cursor-pointer" onclick="openBookModal(${bookId})" title="點擊檢視典藏憑證">
+          <div class="cover-container w-24 sm:w-28 flex-shrink-0 aspect-[2/3] rounded ${hasCover ? 'cover-shimmer' : ''} border border-[#d8c7af] shadow-sm overflow-hidden flex items-center justify-center relative cursor-pointer" data-action="open-book" data-book-id="${bookId}" title="點擊檢視典藏憑證">
             ${hasCover ? `
               <img 
                 src="${safeCoverUrl}" 
@@ -79,7 +134,7 @@ function renderCardCatalog() {
                   ? `<span class="library-stamp library-stamp-reading text-[11px] px-2 py-0.5 font-bold font-sans-ui whitespace-nowrap">借出閱覽</span>`
                   : `<span class="library-stamp text-[11px] px-2 py-0.5 font-bold font-sans-ui whitespace-nowrap">已完讀</span>`
                 }
-                <button onclick="toggleFavorite(${bookId})" title="${isFav ? '取消珍藏' : '加入珍藏'}" class="p-1 text-[#8f7457] hover:text-[#c48e35] transition">
+                <button type="button" data-action="toggle-favorite" data-book-id="${bookId}" title="${isFav ? '取消珍藏' : '加入珍藏'}" class="p-1 text-[#8f7457] hover:text-[#c48e35] transition">
                   <svg class="w-4 h-4 ${isFav ? 'text-[#c48e35] fill-current' : ''}" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11.049 2.927c.3-.921 1.603-.921 1.902 0l1.519 4.674a1 1 0 00.95.69h4.915c.969 0 1.371 1.24.588 1.81l-3.976 2.888a1 1 0 00-.363 1.118l1.518 4.674c.3.922-.755 1.688-1.538 1.118l-3.976-2.888a1 1 0 00-1.176 0l-3.976 2.888c-.783.57-1.838-.197-1.538-1.118l1.518-4.674a1 1 0 00-.363-1.118l-3.976-2.888c-.784-.57-.38-1.81.588-1.81h4.914a1 1 0 00.951-.69l1.519-4.674z"></path>
                   </svg>
@@ -88,7 +143,7 @@ function renderCardCatalog() {
             </div>
 
             <!-- 書名與作者 -->
-            <h3 class="text-base sm:text-lg font-bold text-[#22140a] group-hover:text-[#6e411b] transition leading-snug cursor-pointer font-serif line-clamp-2" onclick="openBookModal(${bookId})">
+            <h3 class="text-base sm:text-lg font-bold text-[#22140a] group-hover:text-[#6e411b] transition leading-snug cursor-pointer font-serif line-clamp-2" data-action="open-book" data-book-id="${bookId}">
               ${safeTitle}
             </h3>
             <p class="text-xs text-[#6e533d] mt-1 font-sans-ui truncate">
@@ -127,7 +182,7 @@ function renderCardCatalog() {
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"></path>
               </svg>
             </a>
-            <button onclick="copyCitation(${bookId})" class="text-[#8a6e55] hover:text-[#382313] text-[11px]">
+            <button type="button" data-action="copy-citation" data-book-id="${bookId}" class="text-[#8a6e55] hover:text-[#382313] text-[11px]">
               複製引文
             </button>
           </div>
@@ -151,6 +206,7 @@ function renderStats() {
   // 3. 渲染學科分佈列表長條
   const categoryStatsList = document.getElementById('categoryStatsList');
   if (!categoryStatsList) return;
+  bindViewActionDelegation();
 
   const repo = window.archiveRepository;
   const facets = repo ? repo.getFacetCounts() : null;
@@ -193,7 +249,7 @@ function renderStats() {
         </div>
         <div class="flex items-center justify-between text-xs text-[#705238] mt-1 font-sans-ui">
           <span>館藏佔比：${pct}%</span>
-          <button onclick="filterByCategory('${safeCatName}')" class="text-[#802424] hover:underline font-medium">篩選此類 →</button>
+          <button type="button" data-action="filter-category" data-category="${safeCatName}" class="text-[#802424] hover:underline font-medium">篩選此類 →</button>
         </div>
       </div>
     `;
@@ -211,6 +267,7 @@ function filterByCategory(catName) {
 function renderSeries() {
   const seriesStatsList = document.getElementById('seriesStatsList');
   if (!seriesStatsList) return;
+  bindViewActionDelegation();
 
   const repo = window.archiveRepository;
   const validSeries = repo ? repo.getAllSeries() : (typeof seriesDatabase !== 'undefined' ? seriesDatabase : []);
@@ -219,7 +276,7 @@ function renderSeries() {
   );
 
   function getSeriesCover(ser) {
-    const allBooks = repo ? repo.getAll() : (typeof booksDatabase !== 'undefined' ? booksDatabase : []);
+    const allBooks = repo ? repo.getAllBooks() : (typeof booksDatabase !== 'undefined' ? booksDatabase : []);
     const preferredTitles = { "艾西莫夫：基地系列": "基地" };
     const targetTitle = ser.coverTitle || preferredTitles[ser.name];
     if (targetTitle) {
@@ -261,7 +318,7 @@ function renderSeries() {
       <div class="bg-[#f5ebd9] hover:bg-[#ede0ca] transition p-4 sm:p-5 rounded-lg border border-[#dfcfb5] shadow-sm flex flex-col justify-between group">
         <div class="flex flex-row gap-4 items-start">
           <!-- 左側系列封面圖 (支援流光骨架屏與降級) -->
-          <div class="cover-container w-20 sm:w-24 flex-shrink-0 aspect-[2/3] rounded ${hasCover ? 'cover-shimmer' : ''} border border-[#d6c4a8] shadow-sm overflow-hidden flex items-center justify-center relative ${coverBook ? 'cursor-pointer' : ''}" ${coverBookId ? `onclick="openBookModal(${coverBookId})" title="調閱《${safeCoverTitle}》借閱卡"` : ''}>
+          <div class="cover-container w-20 sm:w-24 flex-shrink-0 aspect-[2/3] rounded ${hasCover ? 'cover-shimmer' : ''} border border-[#d6c4a8] shadow-sm overflow-hidden flex items-center justify-center relative ${coverBook ? 'cursor-pointer' : ''}" ${coverBookId ? `data-action="open-book" data-book-id="${coverBookId}" title="調閱《${safeCoverTitle}》借閱卡"` : ''}>
             ${hasCover ? `
               <img 
                 src="${safeCoverUrl}" 
@@ -305,7 +362,7 @@ function renderSeries() {
             <span class="font-bold text-[#5c3e23]">典藏涵蓋：</span>
             <span>${safeBooksList}</span>
           </div>
-          <button onclick="filterBySeries('${safeName}')" class="text-[#802424] hover:underline font-bold whitespace-nowrap self-end sm:self-auto">
+          <button type="button" data-action="filter-series" data-series="${safeName}" class="text-[#802424] hover:underline font-bold whitespace-nowrap self-end sm:self-auto">
             檢索全套系列 →
           </button>
         </div>

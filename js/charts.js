@@ -11,6 +11,23 @@
 // ==========================================
 
 /**
+ * 純文字 HTML 跳脫輔助函式 (保留無 DOM 獨立測試能力)
+ * @param {*} str
+ * @returns {string}
+ */
+function escapeChartText(str) {
+  if (typeof escapeHtml === 'function') {
+    return escapeHtml(str);
+  }
+  return String(str ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+/**
  * 生成平滑走勢折線與面積 SVG 字串
  * @param {Array<{label: string, value: number, subtext?: string, peak?: boolean}>} pointsData
  * @param {Object} [opts]
@@ -23,7 +40,6 @@ function generateTrendChartSvg(pointsData = [], opts = {}) {
   const padRight = opts.padRight || 55;
   const padTop = opts.padTop || 50;
   const padBottom = opts.padBottom || 38;
-  const maxVal = opts.maxVal || 40;
 
   const plotWidth = width - padLeft - padRight;
   const plotHeight = height - padTop - padBottom;
@@ -32,11 +48,16 @@ function generateTrendChartSvg(pointsData = [], opts = {}) {
     return `<svg viewBox="0 0 ${width} ${height}" class="w-full h-auto select-none"></svg>`;
   }
 
+  const dataMax = Math.max(...pointsData.map(d => Number(d.value) || 0), 0);
+  const maxVal = opts.maxVal || Math.max(40, Math.ceil(dataMax / 10) * 10);
+
   const computedPoints = pointsData.map((d, i) => {
-    const divisor = pointsData.length > 1 ? pointsData.length - 1 : 1;
-    const x = padLeft + (i / divisor) * plotWidth;
-    const y = padTop + plotHeight - (Math.min(d.value, maxVal) / maxVal) * plotHeight;
-    return { x, y, ...d };
+    const x = pointsData.length === 1
+      ? padLeft + plotWidth / 2
+      : padLeft + (i / (pointsData.length - 1)) * plotWidth;
+    const val = Number(d.value) || 0;
+    const y = padTop + plotHeight - (Math.min(val, maxVal) / maxVal) * plotHeight;
+    return { x, y, ...d, value: val };
   });
 
   // 計算平滑三次貝茲曲線路徑
@@ -47,18 +68,17 @@ function generateTrendChartSvg(pointsData = [], opts = {}) {
     const [p0, p1] = computedPoints;
     pathLine = `M ${p0.x} ${p0.y} L ${p1.x} ${p1.y}`;
   } else {
-    const [p0, p1, p2] = computedPoints;
-    const cp1x = p0.x + (p1.x - p0.x) * 0.5;
-    const cp1y = p0.y;
-    const cp2x = p1.x - (p1.x - p0.x) * 0.3;
-    const cp2y = p1.y;
-
-    const cp3x = p1.x + (p2.x - p1.x) * 0.3;
-    const cp3y = p1.y;
-    const cp4x = p2.x - (p2.x - p1.x) * 0.5;
-    const cp4y = p2.y;
-
-    pathLine = `M ${p0.x} ${p0.y} C ${cp1x} ${cp1y}, ${cp2x} ${cp2y}, ${p1.x} ${p1.y} C ${cp3x} ${cp3y}, ${cp4x} ${cp4y}, ${p2.x} ${p2.y}`;
+    pathLine = `M ${computedPoints[0].x} ${computedPoints[0].y}`;
+    for (let i = 0; i < computedPoints.length - 1; i++) {
+      const curr = computedPoints[i];
+      const next = computedPoints[i + 1];
+      const dx = next.x - curr.x;
+      const cp1x = curr.x + dx * 0.4;
+      const cp1y = curr.y;
+      const cp2x = next.x - dx * 0.4;
+      const cp2y = next.y;
+      pathLine += ` C ${cp1x} ${cp1y}, ${cp2x} ${cp2y}, ${next.x} ${next.y}`;
+    }
   }
 
   const lastP = computedPoints[computedPoints.length - 1];
@@ -66,12 +86,12 @@ function generateTrendChartSvg(pointsData = [], opts = {}) {
   const pathArea = `${pathLine} L ${lastP.x} ${padTop + plotHeight} L ${firstP.x} ${padTop + plotHeight} Z`;
 
   // 刻度水平線
-  const yTicks = [0, 10, 20, 30, 40];
+  const yTicks = [0, maxVal * 0.25, maxVal * 0.5, maxVal * 0.75, maxVal];
   const gridLines = yTicks.map(val => {
     const y = padTop + plotHeight - (val / maxVal) * plotHeight;
     return `
       <line x1="${padLeft}" y1="${y}" x2="${width - padRight}" y2="${y}" stroke="#dfd2be" stroke-width="1" stroke-dasharray="3,3" opacity="0.6"/>
-      <text x="${padLeft - 10}" y="${y + 4}" fill="#8c6b4b" font-size="10" font-family="ui-monospace, monospace" text-anchor="end">${val}</text>
+      <text x="${padLeft - 10}" y="${y + 4}" fill="#8c6b4b" font-size="10" font-family="ui-monospace, monospace" text-anchor="end">${escapeChartText(val)}</text>
     `;
   }).join('');
 
@@ -85,14 +105,14 @@ function generateTrendChartSvg(pointsData = [], opts = {}) {
         <text x="${p.x}" y="${p.y - 26}" fill="#ffffff" font-size="9" font-family="sans-serif" font-weight="bold" text-anchor="middle">歷史巔峰</text>
       ` : ''}
       <text x="${p.x}" y="${p.y - 10}" fill="#24150b" font-size="13" font-family="serif" font-weight="bold" text-anchor="middle">
-        ${p.value} 冊
+        ${escapeChartText(p.value)} 冊
       </text>
       <text x="${p.x}" y="${height - 13}" fill="#3d2412" font-size="12" font-family="serif" font-weight="bold" text-anchor="middle">
-        ${p.label}
+        ${escapeChartText(p.label)}
       </text>
       ${p.subtext ? `
         <text x="${p.x}" y="${height - 1}" fill="#7d6044" font-size="9" font-family="sans-serif" text-anchor="middle">
-          ${p.subtext}
+          ${escapeChartText(p.subtext)}
         </text>
       ` : ''}
     </g>
@@ -163,12 +183,12 @@ function generateDonutChartSvg(segmentsData = [], opts = {}) {
     return `
       <path 
         d="${pathD}" 
-        fill="${color}" 
-        stroke="${border}" 
+        fill="${escapeChartText(color)}" 
+        stroke="${escapeChartText(border)}" 
         stroke-width="1.2" 
         class="donut-segment" 
         data-idx="${idx}"
-        data-label="${seg.label}"
+        data-label="${escapeChartText(seg.label)}"
         data-value="${val}"
         data-pct="${pct}"
       />
@@ -232,9 +252,9 @@ function mountDonutChart(containerOrId, segmentsData, opts = {}) {
       const pct = el.getAttribute('data-pct');
       if (centerInfo) {
         centerInfo.innerHTML = `
-          <div class="text-[10px] font-sans-ui text-[#802424] font-bold truncate max-w-[140px] mx-auto">${label}</div>
-          <div class="text-2xl font-serif font-bold text-[#24150b] my-0.5">${val} <span class="text-xs font-normal">冊</span></div>
-          <div class="text-[11px] font-mono text-[#7d6044] font-semibold">${pct}% 佔比 (點擊篩選)</div>
+          <div class="text-[10px] font-sans-ui text-[#802424] font-bold truncate max-w-[140px] mx-auto">${escapeChartText(label)}</div>
+          <div class="text-2xl font-serif font-bold text-[#24150b] my-0.5">${escapeChartText(val)} <span class="text-xs font-normal">冊</span></div>
+          <div class="text-[11px] font-mono text-[#7d6044] font-semibold">${escapeChartText(pct)}% 佔比 (點擊篩選)</div>
         `;
       }
     });
@@ -258,20 +278,45 @@ function renderReadingTrendChart(containerId) {
   const repo = window.archiveRepository;
   const books = repo ? repo.getAllBooks() : (typeof booksDatabase !== 'undefined' ? booksDatabase : []);
 
-  const count2024 = books.filter(b => b.year === 2024).length || 32;
-  const count2025 = books.filter(b => b.year === 2025).length || 38;
-  const count2026 = books.filter(b => b.year === 2026).length || 22;
-  const reading2026 = books.filter(b => b.year === 2026 && b.status === 'reading').length;
-  const completed2026 = count2026 - reading2026;
+  const yearMap = new Map();
+  books.forEach(b => {
+    const yearNum = Number(b && b.year);
+    if (!Number.isFinite(yearNum) || yearNum <= 0) return;
+    if (!yearMap.has(yearNum)) {
+      yearMap.set(yearNum, { total: 0, reading: 0, completed: 0 });
+    }
+    const entry = yearMap.get(yearNum);
+    entry.total += 1;
+    if (b.status === 'reading') {
+      entry.reading += 1;
+    } else {
+      entry.completed += 1;
+    }
+  });
 
-  const points = [
-    { label: "2024 年度", value: count2024, subtext: `完讀 ${count2024} 冊`, peak: false },
-    { label: "2025 年度", value: count2025, subtext: `完讀 ${count2025} 冊 (歷史巔峰)`, peak: true },
-    { label: "2026 年度", value: count2026, subtext: `完讀 ${completed2026} / 在讀 ${reading2026}`, peak: false }
-  ];
+  const sortedYears = Array.from(yearMap.keys()).sort((a, b) => a - b);
+  let maxCount = 0;
+  sortedYears.forEach(year => {
+    const c = yearMap.get(year).total;
+    if (c > maxCount) maxCount = c;
+  });
+
+  const points = sortedYears.map(year => {
+    const { total: totalCount, reading: readingCount, completed: completedCount } = yearMap.get(year);
+    const isPeak = totalCount > 0 && totalCount === maxCount;
+    return {
+      year,
+      label: `${year} 年度`,
+      value: totalCount,
+      subtext: readingCount > 0
+        ? `完讀 ${completedCount} / 在讀 ${readingCount}`
+        : (isPeak ? `完讀 ${completedCount} 冊 (歷史巔峰)` : `完讀 ${completedCount} 冊`),
+      peak: isPeak
+    };
+  });
 
   mountTrendChart(containerId, points, {
-    onPointClick: (p) => filterByYear(p.label.slice(0, 4))
+    onPointClick: (p) => filterByYear(String(p.year || p.label.slice(0, 4)))
   });
 }
 

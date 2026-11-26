@@ -32,6 +32,10 @@ const shortcutsModalCloseBtn = document.getElementById('shortcutsModalCloseBtn')
 
 function toggleShortcutsModal(open) {
   if (!shortcutsModal) return;
+  const willOpen = open === undefined ? shortcutsModal.classList.contains('hidden') : Boolean(open);
+  if (willOpen && bookModal && !bookModal.classList.contains('hidden')) {
+    return;
+  }
   if (open === undefined) {
     shortcutsModal.classList.toggle('hidden');
   } else if (open) {
@@ -95,6 +99,11 @@ window.addEventListener('keydown', (e) => {
       if (currentActiveBook) copyCitation(currentActiveBook.id);
       return;
     }
+    if (e.key === '?' || (e.shiftKey && e.key === '/')) {
+      e.preventDefault();
+      return;
+    }
+    return;
   }
 
   // 若使用者正在輸入框內編輯文字，停用下方單鍵快捷鍵

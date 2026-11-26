@@ -40,7 +40,7 @@ const modalFavBtn = document.getElementById('modalFavBtn');
 const modalCopyCitationBtn = document.getElementById('modalCopyCitationBtn');
 
 // 視角切換控制狀態機
-function setView(viewName) {
+function setView(viewName, options = {}) {
   if (cardCatalogView) cardCatalogView.classList.add('hidden');
   if (bookshelfView) bookshelfView.classList.add('hidden');
   if (statsView) statsView.classList.add('hidden');
@@ -72,8 +72,8 @@ function setView(viewName) {
     renderSeries();
   }
 
-  // 切換視角時若在行動版，自動收合選單
-  if (typeof setMobileFilterState === 'function') {
+  // 切換視角時若在行動版，自動收合選單（除非明確保留行動版篩選狀態）
+  if (!options.preserveMobileFilter && typeof setMobileFilterState === 'function') {
     setMobileFilterState(false);
   }
 }
@@ -125,9 +125,13 @@ if (btnFavOnly) {
       btnFavOnly.className = "px-2.5 py-1.5 bg-[#170e08] hover:bg-[#311f14] border border-[#5a3a24] text-[#f2e6cf] rounded text-xs font-sans-ui flex items-center gap-1.5 shadow-sm";
       if (favIcon) favIcon.className = "w-3.5 h-3.5 text-[#8a6f52]";
     }
-    renderCardCatalog();
-    if (bookshelfView && !bookshelfView.classList.contains('hidden')) renderBookshelves();
-    if (typeof updateMobileFilterBadge === 'function') updateMobileFilterBadge();
+    if (typeof triggerFilterUpdate === 'function') {
+      triggerFilterUpdate({ silentSwitchToast: onlyShowFavorites });
+    } else {
+      renderCardCatalog();
+      if (bookshelfView && !bookshelfView.classList.contains('hidden')) renderBookshelves();
+      if (typeof updateMobileFilterBadge === 'function') updateMobileFilterBadge();
+    }
   });
 }
 
@@ -145,14 +149,53 @@ if (btnRandomPick) {
   });
 }
 
+// 剪貼簿複製共用輔助函式 (支援 navigator.clipboard 與 file:// 環境降級方案)
+function fallbackCopyTextToClipboard(text) {
+  return new Promise((resolve, reject) => {
+    const textarea = document.createElement('textarea');
+    textarea.value = text;
+    textarea.readOnly = true;
+    textarea.style.position = 'fixed';
+    textarea.style.top = '-9999px';
+    textarea.style.left = '-9999px';
+    textarea.style.opacity = '0';
+    document.body.appendChild(textarea);
+    try {
+      textarea.select();
+      textarea.setSelectionRange(0, text.length);
+      const copied = document.execCommand('copy');
+      if (copied) {
+        resolve();
+      } else {
+        reject(new Error('execCommand copy failed'));
+      }
+    } catch (err) {
+      reject(err);
+    } finally {
+      if (textarea.parentNode) {
+        textarea.parentNode.removeChild(textarea);
+      } else if (document.body && typeof document.body.removeChild === 'function') {
+        document.body.removeChild(textarea);
+      }
+    }
+  });
+}
+
+function copyTextToClipboard(text) {
+  if (typeof navigator !== 'undefined' && navigator && navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+    return navigator.clipboard.writeText(text).catch(() => fallbackCopyTextToClipboard(text));
+  }
+  return fallbackCopyTextToClipboard(text);
+}
+
 // 引文複製功能 (型別安全，依循單一真實來源)
 function copyCitation(bookId) {
   const numericId = Number(bookId);
   const repo = window.archiveRepository;
-  const book = repo ? repo.getById(numericId) : (typeof booksDatabase !== 'undefined' ? booksDatabase.find(b => b.id === numericId) : null);
+  const book = repo ? repo.getBook(numericId) : (typeof booksDatabase !== 'undefined' ? booksDatabase.find(b => b.id === numericId) : null);
   if (!book) return;
   const citation = `《${book.title}》（${book.author}）—— ${book.desc} [${book.category}，${book.year} 年度讀物]`;
-  navigator.clipboard.writeText(citation).then(() => {
+  copyTextToClipboard(citation).then(() => {
     showToast(`已複製《${book.title}》引文至剪貼簿！`, 'success');
   }).catch(() => {
     showToast('複製失敗，請手動複製文字。', 'info');
@@ -169,11 +212,15 @@ if (modalCopyCitationBtn) {
 if (btnExportList) {
   btnExportList.addEventListener('click', () => {
     const list = getFilteredBooks();
+    if (list.length === 0) {
+      showToast('當前篩選結果為 0 冊，無書目可匯出', 'info');
+      return;
+    }
     let text = `# 私人藏書閣：書目匯出清單 (共 ${list.length} 冊)\n\n`;
     list.forEach((b, i) => {
       text += `${i+1}. 《${b.title}》（${b.author}）- ${b.category} (${b.year}年，狀態：${b.status === 'reading' ? '閱覽中' : '已完讀'})\n   提要：${b.desc}\n\n`;
     });
-    navigator.clipboard.writeText(text).then(() => {
+    copyTextToClipboard(text).then(() => {
       showToast(`已成功匯出當前篩選之 ${list.length} 冊書目清單至剪貼簿！`, 'success');
     }).catch(() => {
       showToast('匯出失敗，請手動複製文字。', 'info');

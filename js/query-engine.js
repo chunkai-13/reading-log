@@ -74,11 +74,6 @@ function createCatalogQueryEngine(books = []) {
         const yearDiff = Number(a.year) - Number(b.year);
         return yearDiff !== 0 ? yearDiff : Number(a.id) - Number(b.id);
       }
-      if (sortBy === 'PAGES_DESC') {
-        const pA = Number(a.pages) || 0;
-        const pB = Number(b.pages) || 0;
-        return pB !== pA ? pB - pA : Number(a.id) - Number(b.id);
-      }
       if (sortBy === 'TITLE_ASC') {
         return (a.title || '').localeCompare(b.title || '', 'zh-Hant');
       }

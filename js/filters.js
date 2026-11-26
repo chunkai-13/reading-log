@@ -94,7 +94,6 @@ function renderActiveFilterPills() {
     const sortLabels = {
       'YEAR_DESC': '排序: 年度新至舊',
       'YEAR_ASC': '排序: 年度舊至新',
-      'PAGES_DESC': '排序: 厚度由厚至薄',
       'TITLE_ASC': '排序: 書名筆劃 A-Z'
     };
     pills.push({
@@ -135,7 +134,7 @@ function renderActiveFilterPills() {
           </button>
         </span>
       `).join('')}
-      <button type="button" onclick="resetAllFilters()" class="text-[11px] text-[#c5a059] hover:text-[#f3e3ba] hover:underline ml-1">
+      <button type="button" class="pill-reset-all-btn text-[11px] text-[#c5a059] hover:text-[#f3e3ba] hover:underline ml-1">
         全部清空
       </button>
     </div>
@@ -151,6 +150,14 @@ function renderActiveFilterPills() {
       }
     });
   });
+
+  const resetAllPillBtn = activeFilterTags.querySelector('.pill-reset-all-btn');
+  if (resetAllPillBtn) {
+    resetAllPillBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      resetAllFilters();
+    });
+  }
 }
 
 // 重設所有檢索與排序條件
@@ -167,17 +174,27 @@ function resetAllFilters() {
     btnFavOnly.className = "px-2.5 py-1.5 bg-[#170e08] hover:bg-[#311f14] border border-[#5a3a24] text-[#f2e6cf] rounded text-xs font-sans-ui flex items-center gap-1.5 shadow-sm";
     if (favIcon) favIcon.className = "w-3.5 h-3.5 text-[#8a6f52]";
   }
-  renderCardCatalog();
-  if (bookshelfView && !bookshelfView.classList.contains('hidden')) renderBookshelves();
-  updateMobileFilterBadge();
+  triggerFilterUpdate({ silentSwitchToast: true });
   showToast('已重設所有檢索與排序條件', 'info');
 }
 
 // 統一觸發篩選與視角重繪函式
-function triggerFilterUpdate() {
-  renderCardCatalog();
-  if (bookshelfView && !bookshelfView.classList.contains('hidden')) renderBookshelves();
-  updateMobileFilterBadge();
+function triggerFilterUpdate(options = {}) {
+  const isStatsActive = typeof statsView !== 'undefined' && statsView && !statsView.classList.contains('hidden');
+  const isSeriesActive = typeof seriesView !== 'undefined' && seriesView && !seriesView.classList.contains('hidden');
+
+  if (isStatsActive || isSeriesActive) {
+    const filterWrapper = document.getElementById('filterControlsWrapper');
+    const keepMobileOpen = Boolean(filterWrapper && document.activeElement && filterWrapper.contains(document.activeElement));
+    if (typeof setView === 'function') setView('card', { preserveMobileFilter: keepMobileOpen });
+    if (!options.silentSwitchToast && typeof showToast === 'function') {
+      showToast('已套用檢索條件並切換至索書卡目錄', 'info');
+    }
+  } else {
+    renderCardCatalog();
+    if (bookshelfView && !bookshelfView.classList.contains('hidden')) renderBookshelves();
+  }
+  if (typeof updateMobileFilterBadge === 'function') updateMobileFilterBadge();
 }
 
 // 篩選與排序變更事件綁定
@@ -185,45 +202,36 @@ if (btnResetFilter) btnResetFilter.addEventListener('click', resetAllFilters);
 
 if (searchInput) {
   searchInput.addEventListener('input', () => {
-    renderCardCatalog();
-    if (bookshelfView && !bookshelfView.classList.contains('hidden')) renderBookshelves();
+    triggerFilterUpdate();
   });
 }
 if (yearFilter) {
   yearFilter.addEventListener('change', () => {
-    renderCardCatalog();
-    if (bookshelfView && !bookshelfView.classList.contains('hidden')) renderBookshelves();
+    triggerFilterUpdate();
   });
 }
 if (categoryFilter) {
   categoryFilter.addEventListener('change', () => {
-    renderCardCatalog();
-    if (bookshelfView && !bookshelfView.classList.contains('hidden')) renderBookshelves();
+    triggerFilterUpdate();
   });
 }
 if (seriesFilter) {
   seriesFilter.addEventListener('change', () => {
-    if (seriesFilter.value !== 'ALL' && yearFilter) {
-      yearFilter.value = 'ALL';
-    }
-    renderCardCatalog();
-    if (bookshelfView && !bookshelfView.classList.contains('hidden')) renderBookshelves();
+    triggerFilterUpdate();
   });
 }
 if (statusFilter) {
   statusFilter.addEventListener('change', () => {
-    renderCardCatalog();
-    if (bookshelfView && !bookshelfView.classList.contains('hidden')) renderBookshelves();
+    triggerFilterUpdate();
   });
 }
 if (sortFilter) {
   sortFilter.addEventListener('change', () => {
-    triggerFilterUpdate();
+    triggerFilterUpdate({ silentSwitchToast: true });
     const sortLabels = {
       'DEFAULT': '已恢復預設登錄排序',
       'YEAR_DESC': '已依閱讀年度 (新至舊) 排序',
       'YEAR_ASC': '已依閱讀年度 (舊至新) 排序',
-      'PAGES_DESC': '已依冊本厚度 (頁數由多至少) 排序',
       'TITLE_ASC': '已依書名筆劃順序排序'
     };
     showToast(sortLabels[sortFilter.value] || '排序已更新', 'info');
