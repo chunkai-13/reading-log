@@ -125,8 +125,8 @@ function renderCardCatalog() {
           <!-- 右側：書籍資訊 -->
           <div class="flex-1 min-w-0 flex flex-col justify-between">
             <!-- 頂部：索書號與戳印 -->
-            <div class="flex items-start justify-between gap-1.5 border-b border-[#e5dcce] pb-2 mb-2">
-              <div class="font-mono text-xs font-bold text-[#5c3e23] tracking-wide bg-[#f0e6d6] px-2 py-0.5 rounded truncate">
+            <div class="flex flex-wrap items-center justify-between gap-1.5 border-b border-[#e5dcce] pb-2 mb-2">
+              <div class="font-mono text-xs font-bold text-[#5c3e23] tracking-wide bg-[#f0e6d6] px-2 py-0.5 rounded whitespace-nowrap">
                 ${safeCallNo}
               </div>
               <div class="flex items-center gap-1.5 flex-shrink-0">
@@ -209,6 +209,69 @@ function renderStats() {
   bindViewActionDelegation();
 
   const repo = window.archiveRepository;
+  const allBooks = repo ? repo.getAllBooks() : (typeof booksDatabase !== 'undefined' ? booksDatabase : []);
+  const total = repo ? repo.size : allBooks.length;
+
+  const statsTotalBadge = document.getElementById('statsTotalBadge');
+  if (statsTotalBadge) {
+    statsTotalBadge.textContent = `累計典藏：${total} 冊`;
+  }
+
+  const annualProgressCards = document.getElementById('annualProgressCards');
+  if (annualProgressCards) {
+    const yearGroups = new Map();
+    allBooks.forEach(b => {
+      const y = Number(b && b.year);
+      if (!Number.isFinite(y) || y <= 0) return;
+      if (!yearGroups.has(y)) yearGroups.set(y, []);
+      yearGroups.get(y).push(b);
+    });
+    const curatedSummaries = {
+      2026: '經典科幻（沙丘3、基地與地球）、歷史哲學思辨（求生存的猶太歷史）、親職育兒、海洋尋鯨、幼兒繪本',
+      2025: '艾西莫夫全集（機器人、帝國、基地前傳）、財經投資、科普物理、自我成長、經典繪本',
+      2024: '科幻經典（三體三部曲、基地三部曲）、漫畫《地。》全8集、心理哲學、海洋觀察'
+    };
+    annualProgressCards.innerHTML = Array.from(yearGroups.keys()).sort((a, b) => b - a).map(year => {
+      const books = yearGroups.get(year);
+      const count = books.length;
+      const readingCount = books.filter(b => b.status === 'reading').length;
+      const completedCount = count - readingCount;
+      const pct = count > 0 ? ((completedCount / count) * 100).toFixed(1) : '0.0';
+      const isInProgress = readingCount > 0;
+      let summary = curatedSummaries[year];
+      if (!summary) {
+        const catMap = new Map();
+        books.forEach(b => { if (b.category) catMap.set(b.category, (catMap.get(b.category) || 0) + 1); });
+        summary = Array.from(catMap.entries()).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([c]) => c).join('、') || '多元領域閱讀';
+      }
+      const badgeCls = isInProgress ? 'bg-[#dbece0] text-[#1b6b3a] border-[#b8dec0]' : 'bg-[#ecdcc4] text-[#802424] border-[#dfcca8]';
+      const barCls = isInProgress ? 'from-[#2e7d32] to-[#66bb6a]' : 'from-[#802424] to-[#c25454]';
+      const statusLabel = isInProgress ? '進行中' : '已完讀';
+      const countDesc = isInProgress ? `冊典藏 (${completedCount} 完讀 / ${readingCount} 在讀)` : '冊全完讀 (完讀率 100%)';
+      return `
+        <div class="bg-[#fbf6ed] p-5 rounded-lg border border-[#dfcfb5] shadow-sm flex flex-col justify-between">
+          <div>
+            <div class="flex items-center justify-between">
+              <span class="font-mono text-base font-bold text-[#24150b]">${escapeHtml(year)} 年度</span>
+              <span class="text-xs px-2.5 py-0.5 rounded-full font-bold border ${badgeCls}">${statusLabel}</span>
+            </div>
+            <div class="mt-3 flex items-baseline gap-2">
+              <span class="text-3xl font-bold text-[#2a170a] font-serif">${count}</span>
+              <span class="text-xs text-[#705238]">${countDesc}</span>
+            </div>
+            <div class="w-full bg-[#e8dac5] rounded-full h-2 my-3 overflow-hidden border border-[#d2bea4]">
+              <div class="bg-gradient-to-r ${barCls} h-full rounded-full" style="width: ${pct}%;"></div>
+            </div>
+            <div class="text-xs text-[#523824] leading-relaxed mt-2 bg-[#f4ebd9] p-2.5 rounded border border-[#e5d6be]">
+              <div class="font-bold text-[#3d2412] mb-1">主要閱讀偏好：</div>
+              ${escapeHtml(summary)}
+            </div>
+          </div>
+        </div>
+      `;
+    }).join('');
+  }
+
   const facets = repo ? repo.getFacetCounts() : null;
   const activeCategories = typeof getActiveCategories === 'function'
     ? getActiveCategories()
@@ -221,7 +284,6 @@ function renderStats() {
       : (typeof booksDatabase !== 'undefined' ? booksDatabase.filter(b => b.category === c.name).length : 0);
   });
 
-  const total = repo ? repo.size : ((typeof booksDatabase !== 'undefined' && booksDatabase.length) ? booksDatabase.length : 1);
   const sortedCategories = [...activeCategories].sort((a, b) => (catCounts[b.name] || 0) - (catCounts[a.name] || 0));
 
   // 動態更新典藏學科總量徽章
@@ -232,7 +294,7 @@ function renderStats() {
 
   categoryStatsList.innerHTML = sortedCategories.map(cat => {
     const count = catCounts[cat.name] || 0;
-    const pct = ((count / total) * 100).toFixed(1);
+    const pct = total > 0 ? ((count / total) * 100).toFixed(1) : '0.0';
     const colorTheme = categorySpineColors[cat.name] || { bg: '#5a3821', border: '#7a4f30' };
     const safeCatName = escapeHtml(cat.name);
 
@@ -274,6 +336,19 @@ function renderSeries() {
   const cleanSeries = validSeries.filter(s => 
     s.name && !s.name.includes("【註】") && !s.name.includes("艾西莫夫全集總覽") && s.count > 1
   );
+
+  const seriesCount = cleanSeries.length;
+  const seriesBooksTotal = cleanSeries.reduce((sum, s) => sum + (Number(s.count) || 0), 0);
+  const totalBooks = repo ? repo.size : (typeof booksDatabase !== 'undefined' ? booksDatabase.length : 0);
+  const seriesPct = totalBooks > 0 ? ((seriesBooksTotal / totalBooks) * 100).toFixed(1) : '0.0';
+  const seriesSummaryBadge = document.getElementById('seriesSummaryBadge');
+  if (seriesSummaryBadge) {
+    seriesSummaryBadge.textContent = `成套專題：${seriesCount} 大系列 (共 ${seriesBooksTotal} 冊，佔比 ${seriesPct}%)`;
+  }
+  const seriesSummaryDesc = document.getElementById('seriesSummaryDesc');
+  if (seriesSummaryDesc) {
+    seriesSummaryDesc.textContent = `在您的 ${totalBooks} 冊閱讀紀錄中，精選出 ${seriesCount} 大具備完整思想脈絡、世界觀與傳承體系的專題套書，各專題均展示該系列第一本（或後續遞補）之實體封面。`;
+  }
 
   function getSeriesCover(ser) {
     const allBooks = repo ? repo.getAllBooks() : (typeof booksDatabase !== 'undefined' ? booksDatabase : []);

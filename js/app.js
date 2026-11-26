@@ -46,8 +46,8 @@ function setView(viewName, options = {}) {
   if (statsView) statsView.classList.add('hidden');
   if (seriesView) seriesView.classList.add('hidden');
 
-  const inactiveBtnClass = "px-2 sm:px-3 py-1 sm:py-1.5 text-[11px] sm:text-xs rounded transition flex items-center gap-1 sm:gap-1.5 text-[#a88d72] hover:text-[#f5ebd7]";
-  const activeBtnClass = "px-2 sm:px-3 py-1 sm:py-1.5 text-[11px] sm:text-xs rounded transition flex items-center gap-1 sm:gap-1.5 bg-[#4a2e1b] text-[#f5ebd7] font-medium shadow";
+  const inactiveBtnClass = "px-1.5 sm:px-3 py-1 sm:py-1.5 text-[11px] sm:text-xs rounded transition flex items-center gap-1 sm:gap-1.5 text-[#a88d72] hover:text-[#f5ebd7]";
+  const activeBtnClass = "px-1.5 sm:px-3 py-1 sm:py-1.5 text-[11px] sm:text-xs rounded transition flex items-center gap-1 sm:gap-1.5 bg-[#4a2e1b] text-[#f5ebd7] font-medium shadow";
 
   if (viewCardBtn) viewCardBtn.className = inactiveBtnClass;
   if (viewShelfBtn) viewShelfBtn.className = inactiveBtnClass;

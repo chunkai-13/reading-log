@@ -208,6 +208,7 @@ function handleCoverError(imgEl, bookId) {
   imgEl.classList.add('hidden');
   const container = imgEl.closest('.cover-container');
   if (container) {
+    container.classList.remove('cover-shimmer');
     const fallbackEl = container.querySelector('.cover-fallback-wrapper');
     if (fallbackEl) fallbackEl.classList.remove('hidden');
   }

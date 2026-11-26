@@ -3,10 +3,9 @@
  * 職責：負責將 DOM 輸入事件轉換為查詢參數物件，調用 CatalogQueryEngine，並更新視角與膠囊標籤。
  */
 
-// 資料篩選與排序轉發適配器 (呼叫 ArchiveRepository / CatalogQueryEngine 深模組)
-function getFilteredBooks() {
-  const repo = window.archiveRepository;
-  const criteria = {
+// 取得目前檢索與篩選條件物件
+function getCurrentFilterCriteria() {
+  return {
     text: searchInput ? searchInput.value : '',
     year: yearFilter ? yearFilter.value : 'ALL',
     category: categoryFilter ? categoryFilter.value : 'ALL',
@@ -15,6 +14,12 @@ function getFilteredBooks() {
     sortBy: sortFilter ? sortFilter.value : 'DEFAULT',
     onlyFavorites: typeof onlyShowFavorites !== 'undefined' ? onlyShowFavorites : false
   };
+}
+
+// 資料篩選與排序轉發適配器 (呼叫 ArchiveRepository / CatalogQueryEngine 深模組)
+function getFilteredBooks() {
+  const repo = window.archiveRepository;
+  const criteria = getCurrentFilterCriteria();
 
   if (repo) {
     return repo.query(criteria);
@@ -195,6 +200,7 @@ function triggerFilterUpdate(options = {}) {
     if (bookshelfView && !bookshelfView.classList.contains('hidden')) renderBookshelves();
   }
   if (typeof updateMobileFilterBadge === 'function') updateMobileFilterBadge();
+  updateFilterCounts();
 }
 
 // 篩選與排序變更事件綁定
@@ -243,27 +249,67 @@ function updateFilterCounts() {
   const repo = window.archiveRepository || window.catalogEngine;
   if (!repo) return;
 
-  const summary = repo.getFacetCounts();
+  const totalSummary = repo.getFacetCounts();
 
   const statTotal = document.getElementById('statTotal');
   const statCompleted = document.getElementById('statCompleted');
   const statReading = document.getElementById('statReading');
+  const statYearRange = document.getElementById('statYearRange');
+  const statCompletionRate = document.getElementById('statCompletionRate');
+  const statCategoryCount = document.getElementById('statCategoryCount');
+  const statSeriesCount = document.getElementById('statSeriesCount');
+  const statSeriesBooksSub = document.getElementById('statSeriesBooksSub');
 
-  if (statTotal) statTotal.textContent = `${summary.total} 冊`;
-  if (statCompleted) statCompleted.textContent = `${summary.completed} 冊`;
-  if (statReading) statReading.textContent = `${summary.reading} 冊`;
+  if (statTotal) statTotal.textContent = `${totalSummary.total} 冊`;
+  if (statCompleted) statCompleted.textContent = `${totalSummary.completed} 冊`;
+  if (statReading) statReading.textContent = `${totalSummary.reading} 冊`;
+
+  if (statYearRange) {
+    const years = Object.keys(totalSummary.byYear || {}).map(Number).filter(Boolean).sort((a, b) => a - b);
+    if (years.length >= 2) {
+      statYearRange.textContent = `${years[0]} - ${years[years.length - 1]}`;
+    } else if (years.length === 1) {
+      statYearRange.textContent = `${years[0]}`;
+    }
+  }
+
+  if (statCompletionRate) {
+    const rate = totalSummary.total > 0 ? ((totalSummary.completed / totalSummary.total) * 100).toFixed(1) : '0.0';
+    statCompletionRate.textContent = `${rate}% 完讀率`;
+  }
+
+  const catCount = typeof getActiveCategories === 'function'
+    ? getActiveCategories().length
+    : Object.keys(totalSummary.byCategory || {}).length;
+  if (statCategoryCount) statCategoryCount.textContent = `${catCount} 大領域`;
+
+  const allSeries = repo.getAllSeries
+    ? repo.getAllSeries()
+    : (typeof seriesDatabase !== 'undefined' ? seriesDatabase : []);
+  const validSeries = allSeries.filter(s => s && s.name && !s.name.includes('【註】') && !s.name.includes('艾西莫夫全集總覽') && s.count > 1);
+  const seriesCount = validSeries.length;
+  const seriesBooksTotal = validSeries.reduce((sum, s) => sum + (Number(s.count) || 0), 0);
+  if (statSeriesCount) statSeriesCount.textContent = `${seriesCount} 大系列`;
+  if (statSeriesBooksSub) statSeriesBooksSub.textContent = `共 ${seriesBooksTotal} 冊傳承脈絡`;
+
+  const baseCriteria = getCurrentFilterCriteria();
+  if (baseCriteria.onlyFavorites) {
+    baseCriteria.favoriteIds = repo.getFavoriteIds ? repo.getFavoriteIds() : new Set();
+  }
 
   if (yearFilter) {
+    const yearSummary = repo.getFacetCounts({ ...baseCriteria, year: 'ALL' });
     Array.from(yearFilter.options).forEach(opt => {
       if (opt.value === 'ALL') {
-        opt.textContent = `全部年度 (${summary.total} 冊)`;
-      } else if (summary.byYear[opt.value] !== undefined) {
-        opt.textContent = `${opt.value} 年度 (${summary.byYear[opt.value]} 冊)`;
+        opt.textContent = `全部年度 (${yearSummary.total} 冊)`;
+      } else {
+        opt.textContent = `${opt.value} 年度 (${yearSummary.byYear[opt.value] || 0} 冊)`;
       }
     });
   }
 
   if (categoryFilter) {
+    const catSummary = repo.getFacetCounts({ ...baseCriteria, category: 'ALL' });
     const categoryLabels = {
       "科幻與奇幻小說": "科幻與奇幻小說",
       "哲學思辨、宗教與歷史社會": "哲學思辨、宗教與社會",
@@ -278,15 +324,16 @@ function updateFilterCounts() {
     };
     Array.from(categoryFilter.options).forEach(opt => {
       if (opt.value === 'ALL') {
-        opt.textContent = `全部學科領域 (10 大類)`;
-      } else if (summary.byCategory[opt.value] !== undefined) {
+        opt.textContent = `全部學科領域 (${catCount} 大類)`;
+      } else {
         const label = categoryLabels[opt.value] || opt.value;
-        opt.textContent = `${label} (${summary.byCategory[opt.value]} 冊)`;
+        opt.textContent = `${label} (${catSummary.byCategory[opt.value] || 0} 冊)`;
       }
     });
   }
 
   if (seriesFilter) {
+    const seriesSummary = repo.getFacetCounts({ ...baseCriteria, series: 'ALL' });
     const seriesLabels = {
       "艾西莫夫：基地系列": "艾西莫夫：基地系列",
       "艾西莫夫：機器人系列": "艾西莫夫：機器人系列",
@@ -301,10 +348,23 @@ function updateFilterCounts() {
     };
     Array.from(seriesFilter.options).forEach(opt => {
       if (opt.value === 'ALL') {
-        opt.textContent = `全部叢書系列 (10 大系列)`;
-      } else if (summary.bySeries[opt.value] !== undefined) {
+        opt.textContent = `全部叢書系列 (${seriesCount} 大系列)`;
+      } else {
         const label = seriesLabels[opt.value] || opt.value;
-        opt.textContent = `${label} (${summary.bySeries[opt.value]} 冊)`;
+        opt.textContent = `${label} (${seriesSummary.bySeries[opt.value] || 0} 冊)`;
+      }
+    });
+  }
+
+  if (statusFilter) {
+    const statusSummary = repo.getFacetCounts({ ...baseCriteria, status: 'ALL' });
+    Array.from(statusFilter.options).forEach(opt => {
+      if (opt.value === 'ALL') {
+        opt.textContent = `全部流通狀態 (${statusSummary.total} 冊)`;
+      } else if (opt.value === 'completed') {
+        opt.textContent = `已完讀歸架 (${statusSummary.completed} 冊)`;
+      } else if (opt.value === 'reading') {
+        opt.textContent = `正在借閱中 (${statusSummary.reading} 冊)`;
       }
     });
   }

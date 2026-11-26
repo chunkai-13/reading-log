@@ -45,7 +45,7 @@ function generateTrendChartSvg(pointsData = [], opts = {}) {
   const plotHeight = height - padTop - padBottom;
 
   if (pointsData.length === 0) {
-    return `<svg viewBox="0 0 ${width} ${height}" class="w-full h-auto select-none"></svg>`;
+    return `<svg viewBox="0 0 ${width} ${height}" class="w-full min-w-[480px] h-auto select-none"></svg>`;
   }
 
   const dataMax = Math.max(...pointsData.map(d => Number(d.value) || 0), 0);
@@ -91,7 +91,7 @@ function generateTrendChartSvg(pointsData = [], opts = {}) {
     const y = padTop + plotHeight - (val / maxVal) * plotHeight;
     return `
       <line x1="${padLeft}" y1="${y}" x2="${width - padRight}" y2="${y}" stroke="#dfd2be" stroke-width="1" stroke-dasharray="3,3" opacity="0.6"/>
-      <text x="${padLeft - 10}" y="${y + 4}" fill="#8c6b4b" font-size="10" font-family="ui-monospace, monospace" text-anchor="end">${escapeChartText(val)}</text>
+      <text x="${padLeft - 10}" y="${y + 4}" fill="#8c6b4b" font-size="11" font-family="ui-monospace, monospace" text-anchor="end">${escapeChartText(val)}</text>
     `;
   }).join('');
 
@@ -101,8 +101,8 @@ function generateTrendChartSvg(pointsData = [], opts = {}) {
       <line x1="${p.x}" y1="${p.y}" x2="${p.x}" y2="${padTop + plotHeight}" stroke="#b8860b" stroke-width="1.5" stroke-dasharray="3,3" opacity="0.45"/>
       <circle class="trend-point" cx="${p.x}" cy="${p.y}" r="6" stroke="#683d1c" stroke-width="2.5" fill="#fdf8ee" />
       ${p.peak ? `
-        <rect x="${p.x - 30}" y="${p.y - 37}" width="60" height="15" rx="3" fill="#802424" />
-        <text x="${p.x}" y="${p.y - 26}" fill="#ffffff" font-size="9" font-family="sans-serif" font-weight="bold" text-anchor="middle">歷史巔峰</text>
+        <rect x="${p.x - 32}" y="${p.y - 37}" width="64" height="15" rx="3" fill="#802424" />
+        <text x="${p.x}" y="${p.y - 26}" fill="#ffffff" font-size="10" font-family="sans-serif" font-weight="bold" text-anchor="middle">歷史巔峰</text>
       ` : ''}
       <text x="${p.x}" y="${p.y - 10}" fill="#24150b" font-size="13" font-family="serif" font-weight="bold" text-anchor="middle">
         ${escapeChartText(p.value)} 冊
@@ -111,7 +111,7 @@ function generateTrendChartSvg(pointsData = [], opts = {}) {
         ${escapeChartText(p.label)}
       </text>
       ${p.subtext ? `
-        <text x="${p.x}" y="${height - 1}" fill="#7d6044" font-size="9" font-family="sans-serif" text-anchor="middle">
+        <text x="${p.x}" y="${height - 1}" fill="#7d6044" font-size="10" font-family="sans-serif" text-anchor="middle">
           ${escapeChartText(p.subtext)}
         </text>
       ` : ''}
@@ -119,7 +119,7 @@ function generateTrendChartSvg(pointsData = [], opts = {}) {
   `).join('');
 
   return `
-    <svg viewBox="0 0 ${width} ${height}" width="100%" height="${height}" style="min-height: 200px; display: block;" class="w-full h-auto select-none" preserveAspectRatio="xMidYMid meet">
+    <svg viewBox="0 0 ${width} ${height}" width="100%" height="${height}" style="min-height: 200px; display: block;" class="w-full min-w-[480px] h-auto select-none" preserveAspectRatio="xMidYMid meet">
       <defs>
         <linearGradient id="trendAmberGrad" x1="0" y1="0" x2="0" y2="1">
           <stop offset="0%" stop-color="#8a5726" stop-opacity="0.32"/>

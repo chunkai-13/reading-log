@@ -114,7 +114,21 @@ function renderBookshelves() {
     }).join('');
   }
 
-  shelf2026.innerHTML = generateShelfSpines(byYear[2026]);
-  shelf2025.innerHTML = generateShelfSpines(byYear[2025]);
-  shelf2024.innerHTML = generateShelfSpines(byYear[2024]);
+  const shelfMap = { 2026: shelf2026, 2025: shelf2025, 2024: shelf2024 };
+  [2026, 2025, 2024].forEach(year => {
+    const shelfEl = shelfMap[year];
+    const count = byYear[year].length;
+    const countEl = document.getElementById(`shelfCount${year}`);
+    if (countEl) countEl.textContent = `共 ${count} 冊`;
+
+    if (count === 0) {
+      shelfEl.classList.remove('min-h-[340px]', 'items-end');
+      shelfEl.classList.add('min-h-[120px]', 'items-center', 'justify-center');
+    } else {
+      shelfEl.classList.add('min-h-[340px]', 'items-end');
+      shelfEl.classList.remove('min-h-[120px]', 'items-center', 'justify-center');
+    }
+
+    shelfEl.innerHTML = generateShelfSpines(byYear[year]);
+  });
 }

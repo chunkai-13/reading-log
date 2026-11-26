@@ -41,8 +41,8 @@
             <span>•</span>
             <span>館藏典據總編</span>
           </div>
-          <h1 class="text-3xl md:text-4xl font-bold tracking-wide text-[#f5ebd7] flex items-center gap-3">
-            <span>靜謐藏書閣</span>
+          <h1 class="text-3xl md:text-4xl font-bold tracking-wide text-[#f5ebd7] flex flex-wrap items-baseline gap-x-3 gap-y-1">
+            <span class="whitespace-nowrap">靜謐藏書閣</span>
             <span class="text-lg md:text-xl font-normal text-[#c7a77b]">個人閱讀書籍紀錄檢索系統</span>
           </h1>
           <p class="text-[#b59e82] italic text-sm md:text-base mt-2">
@@ -72,12 +72,12 @@
         <div class="bg-[#24170f] border border-[#442c1b] p-3 rounded shadow">
           <div class="text-[#967d64] text-xs font-medium">總藏書量</div>
           <div id="statTotal" class="text-2xl font-bold text-[#f5ebd7] mt-1 font-serif">92 冊</div>
-          <div class="text-[11px] text-[#7d6751] mt-0.5">2024 - 2026</div>
+          <div id="statYearRange" class="text-[11px] text-[#7d6751] mt-0.5">2024 - 2026</div>
         </div>
         <div class="bg-[#24170f] border border-[#442c1b] p-3 rounded shadow">
           <div class="text-[#967d64] text-xs font-medium">已完讀典藏</div>
           <div id="statCompleted" class="text-2xl font-bold text-[#e6c587] mt-1 font-serif">90 冊</div>
-          <div class="text-[11px] text-[#7d6751] mt-0.5">97.8% 完讀率</div>
+          <div id="statCompletionRate" class="text-[11px] text-[#7d6751] mt-0.5">97.8% 完讀率</div>
         </div>
         <div class="bg-[#24170f] border border-[#442c1b] p-3 rounded shadow">
           <div class="text-[#967d64] text-xs font-medium">現正借閱中</div>
@@ -86,13 +86,13 @@
         </div>
         <div class="bg-[#24170f] border border-[#442c1b] p-3 rounded shadow">
           <div class="text-[#967d64] text-xs font-medium">橫跨典藏學科</div>
-          <div class="text-2xl font-bold text-[#e2c585] mt-1 font-serif">10 大領域</div>
+          <div id="statCategoryCount" class="text-2xl font-bold text-[#e2c585] mt-1 font-serif">10 大領域</div>
           <div class="text-[11px] text-[#7d6751] mt-0.5">科幻、哲學、繪本等</div>
         </div>
         <div class="bg-[#24170f] border border-[#442c1b] p-3 rounded shadow col-span-2 sm:col-span-1">
           <div class="text-[#967d64] text-xs font-medium">成套系列叢書</div>
-          <div class="text-2xl font-bold text-[#f5ebd7] mt-1 font-serif">10 大系列</div>
-          <div class="text-[11px] text-[#7d6751] mt-0.5">共 38 冊傳承脈絡</div>
+          <div id="statSeriesCount" class="text-2xl font-bold text-[#f5ebd7] mt-1 font-serif">10 大系列</div>
+          <div id="statSeriesBooksSub" class="text-[11px] text-[#7d6751] mt-0.5">共 38 冊傳承脈絡</div>
         </div>
       </div>
     </div>
@@ -100,33 +100,33 @@
 
   <!-- 控制列：檢索台與視角切換器 -->
   <nav id="mainNav" class="sticky top-0 z-40 bg-[#251710] border-b border-[#4f3521] shadow-xl py-2 sm:py-2.5 px-3 sm:px-4 transition-all duration-300">
-    <div class="max-w-7xl mx-auto flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-2.5 lg:gap-4">
+    <div class="max-w-7xl mx-auto flex flex-col xl:flex-row items-stretch xl:items-center justify-between gap-2.5 xl:gap-4">
       
       <!-- 行動版頂部首列 (含 檢索切換按鈕 與 視角切換器，在桌機版 lg: 透過 CSS order 重新排列) -->
-      <div class="flex items-center justify-between gap-2 w-full lg:w-auto lg:order-2">
+      <div class="flex flex-wrap items-center justify-between gap-1.5 sm:gap-2 w-full xl:w-auto xl:order-2">
         <!-- 行動版叫出/收合檢索面板按鈕 -->
-        <button id="mobileFilterToggleBtn" type="button" class="lg:hidden flex items-center gap-1.5 px-2.5 py-1.5 bg-[#170e08] hover:bg-[#2d1b11] border border-[#5a3a24] text-[#f2e6cf] rounded text-xs font-sans-ui transition flex-shrink-0 shadow-sm active:scale-95">
+        <button id="mobileFilterToggleBtn" type="button" class="lg:hidden flex items-center gap-1.5 px-2 py-1.5 bg-[#170e08] hover:bg-[#2d1b11] border border-[#5a3a24] text-[#f2e6cf] rounded text-xs font-sans-ui transition flex-shrink-0 shadow-sm active:scale-95">
           <svg class="w-3.5 h-3.5 text-[#e2c585]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path></svg>
-          <span id="mobileFilterBtnText">檢索與篩選</span>
+          <span id="mobileFilterBtnText">篩選</span>
           <span id="mobileActiveBadge" class="hidden px-1.5 py-0.2 bg-[#8b4f23] text-[#fbf6ed] text-[10px] rounded-full font-mono font-bold">0</span>
           <svg id="mobileFilterChevron" class="w-3 h-3 text-[#a88a6d] transition-transform duration-200" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
         </button>
 
         <!-- 視角切換器 (行動版文字精簡縮寫，桌機版展開完整標籤) -->
         <div class="flex items-center gap-0.5 sm:gap-1 bg-[#150d07] p-0.5 sm:p-1 border border-[#482d19] rounded font-sans-ui flex-shrink-0">
-          <button id="viewCardBtn" class="px-2 sm:px-3 py-1 sm:py-1.5 text-[11px] sm:text-xs rounded transition flex items-center gap-1 sm:gap-1.5 bg-[#4a2e1b] text-[#f5ebd7] font-medium shadow">
+          <button id="viewCardBtn" class="px-1.5 sm:px-3 py-1 sm:py-1.5 text-[11px] sm:text-xs rounded transition flex items-center gap-1 sm:gap-1.5 bg-[#4a2e1b] text-[#f5ebd7] font-medium shadow">
             <svg class="w-3 sm:w-3.5 h-3 sm:h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z"></path></svg>
             <span class="hidden sm:inline">索書卡目錄</span><span class="sm:hidden">卡片</span>
           </button>
-          <button id="viewShelfBtn" class="px-2 sm:px-3 py-1 sm:py-1.5 text-[11px] sm:text-xs rounded transition flex items-center gap-1 sm:gap-1.5 text-[#a88d72] hover:text-[#f5ebd7]">
+          <button id="viewShelfBtn" class="px-1.5 sm:px-3 py-1 sm:py-1.5 text-[11px] sm:text-xs rounded transition flex items-center gap-1 sm:gap-1.5 text-[#a88d72] hover:text-[#f5ebd7]">
             <svg class="w-3 sm:w-3.5 h-3 sm:h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"></path></svg>
             <span class="hidden sm:inline">典藏原木書架</span><span class="sm:hidden">書架</span>
           </button>
-          <button id="viewStatsBtn" class="px-2 sm:px-3 py-1 sm:py-1.5 text-[11px] sm:text-xs rounded transition flex items-center gap-1 sm:gap-1.5 text-[#a88d72] hover:text-[#f5ebd7]">
+          <button id="viewStatsBtn" class="px-1.5 sm:px-3 py-1 sm:py-1.5 text-[11px] sm:text-xs rounded transition flex items-center gap-1 sm:gap-1.5 text-[#a88d72] hover:text-[#f5ebd7]">
             <svg class="w-3 sm:w-3.5 h-3 sm:h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"></path></svg>
             <span class="hidden sm:inline">年度與學科分析</span><span class="sm:hidden">分析</span>
           </button>
-          <button id="viewSeriesBtn" class="px-2 sm:px-3 py-1 sm:py-1.5 text-[11px] sm:text-xs rounded transition flex items-center gap-1 sm:gap-1.5 text-[#a88d72] hover:text-[#f5ebd7]">
+          <button id="viewSeriesBtn" class="px-1.5 sm:px-3 py-1 sm:py-1.5 text-[11px] sm:text-xs rounded transition flex items-center gap-1 sm:gap-1.5 text-[#a88d72] hover:text-[#f5ebd7]">
             <svg class="w-3 sm:w-3.5 h-3 sm:h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"></path></svg>
             <span class="hidden sm:inline">十大系列專題</span><span class="sm:hidden">專題</span>
           </button>
@@ -134,7 +134,7 @@
       </div>
 
       <!-- 檢索與多條件選單主容器 (行動版預設折疊收合，桌機版固定橫排展開) -->
-      <div id="filterControlsWrapper" class="mobile-collapsed flex-wrap items-center gap-2 w-full lg:w-auto lg:flex-grow lg:order-1 pt-2.5 lg:pt-0 border-t border-[#3d2717] lg:border-t-0 transition-all duration-300">
+      <div id="filterControlsWrapper" class="mobile-collapsed flex flex-wrap items-center gap-2 w-full lg:flex lg:min-w-0 xl:w-auto xl:flex-1 xl:order-1 pt-2.5 lg:pt-0 border-t border-[#3d2717] lg:border-t-0 transition-all duration-300">
         <!-- 搜尋輸入框 -->
         <div class="relative w-full sm:w-64">
           <input type="text" id="searchInput" placeholder="檢索書名、作者、摘要..." class="w-full pl-9 pr-8 py-1.5 bg-[#170e08] border border-[#5a3a24] text-[#f2e6cf] placeholder-[#7d6751] rounded text-sm focus:outline-none focus:border-[#e2c585]">
@@ -260,12 +260,12 @@
         </div>
       </div>
       <!-- 2026 年度書架 -->
-      <div>
-        <div class="flex items-center justify-between mb-3 px-2">
+      <div id="shelfSection2026">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-3 px-2">
           <div class="brass-plate px-4 py-1.5 rounded-t font-sans-ui text-xs font-bold tracking-wider inline-flex items-center gap-2">
             <span>SHELF I</span>
             <span>•</span>
-            <span>2026 年度進行中藏書 (共 22 冊)</span>
+            <span>2026 年度進行中藏書 (<span id="shelfCount2026">共 22 冊</span>)</span>
           </div>
           <span class="text-xs text-[#a4886e] font-sans-ui">點擊書脊可抽出查看完整借閱記錄</span>
         </div>
@@ -275,12 +275,12 @@
       </div>
 
       <!-- 2025 年度書架 -->
-      <div>
-        <div class="flex items-center justify-between mb-3 px-2">
+      <div id="shelfSection2025">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-3 px-2">
           <div class="brass-plate px-4 py-1.5 rounded-t font-sans-ui text-xs font-bold tracking-wider inline-flex items-center gap-2">
             <span>SHELF II</span>
             <span>•</span>
-            <span>2025 年度典藏架 (共 38 冊)</span>
+            <span>2025 年度典藏架 (<span id="shelfCount2025">共 38 冊</span>)</span>
           </div>
           <span class="text-xs text-[#a4886e] font-sans-ui">點擊書脊可抽出查看完整借閱記錄</span>
         </div>
@@ -290,12 +290,12 @@
       </div>
 
       <!-- 2024 年度書架 -->
-      <div>
-        <div class="flex items-center justify-between mb-3 px-2">
+      <div id="shelfSection2024">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-3 px-2">
           <div class="brass-plate px-4 py-1.5 rounded-t font-sans-ui text-xs font-bold tracking-wider inline-flex items-center gap-2">
             <span>SHELF III</span>
             <span>•</span>
-            <span>2024 年度奠基架 (共 32 冊)</span>
+            <span>2024 年度奠基架 (<span id="shelfCount2024">共 32 冊</span>)</span>
           </div>
           <span class="text-xs text-[#a4886e] font-sans-ui">點擊書脊可抽出查看完整借閱記錄</span>
         </div>
@@ -319,7 +319,7 @@
               記錄三年間橫跨多元學門的閱讀歷程軌跡，紀錄各年度完讀率、進行中書目與主要思維偏好。
             </p>
           </div>
-          <span class="text-xs font-sans-ui font-bold px-3 py-1 bg-[#ecd9bd] text-[#5c3e23] rounded border border-[#dac7a8] self-start sm:self-auto">
+          <span id="statsTotalBadge" class="text-xs font-sans-ui font-bold px-3 py-1 bg-[#ecd9bd] text-[#5c3e23] rounded border border-[#dac7a8] self-start sm:self-auto">
             累計典藏：92 冊
           </span>
         </div>
@@ -398,7 +398,7 @@
             </span>
             <span class="text-[11px] text-[#7d6044] font-sans-ui">點擊年度節點可切換視角篩選</span>
           </div>
-          <div id="readingTrendChartContainer" class="bg-[#fcf9f2] rounded-lg p-3 sm:p-4 border border-[#dfcfb5] shadow-inner min-h-[220px]">
+          <div id="readingTrendChartContainer" class="bg-[#fcf9f2] rounded-lg p-3 sm:p-4 border border-[#dfcfb5] shadow-inner min-h-[220px] overflow-x-auto">
             <!-- 由 charts.js 動態渲染純 SVG 趨勢走勢圖 -->
           </div>
         </div>
@@ -449,11 +449,11 @@
             <h2 class="text-xl md:text-2xl font-bold text-[#2a1b11] font-serif">
               十大系列專題套書典藏進度表
             </h2>
-            <span class="text-xs font-sans-ui font-bold px-3 py-1 bg-[#ecd9bd] text-[#5c3e23] rounded border border-[#dac7a8] self-start sm:self-auto">
+            <span id="seriesSummaryBadge" class="text-xs font-sans-ui font-bold px-3 py-1 bg-[#ecd9bd] text-[#5c3e23] rounded border border-[#dac7a8] self-start sm:self-auto">
               成套專題：10 大系列 (共 38 冊，佔比 41.3%)
             </span>
           </div>
-          <p class="text-sm text-[#735942] mt-2 font-sans-ui">
+          <p id="seriesSummaryDesc" class="text-sm text-[#735942] mt-2 font-sans-ui">
             在您的 92 冊閱讀紀錄中，精選出 10 大具備完整思想脈絡、世界觀與傳承體系的專題套書，各專題均展示該系列第一本（或後續遞補）之實體封面。
           </p>
         </div>
@@ -472,7 +472,7 @@
     <div class="relative w-full max-w-2xl parchment-card rounded-lg p-6 md:p-8 shadow-2xl border-2 border-[#b5925a] max-h-[90vh] overflow-y-auto">
       
       <!-- 頂部視窗控制群 (上一冊 / 下一冊 / 關閉) -->
-      <div class="absolute top-4 right-4 flex items-center gap-1.5 z-20">
+      <div class="flex justify-end items-center gap-1.5 mb-2 sm:mb-0 sm:absolute sm:top-4 sm:right-4 z-20">
         <button id="modalPrevBtn" class="w-8 h-8 rounded-full bg-[#dfd2be] text-[#3e2717] hover:bg-[#c9b79d] flex items-center justify-center font-bold text-base transition shadow-sm leading-none" title="上一冊 (鍵盤 ← 或 J)">
           ‹
         </button>
@@ -518,8 +518,8 @@
             <span class="text-[11px] font-serif text-[#785a3e]">私人典藏</span>
           </div>
         </div>
-        <div class="flex-1 min-w-0">
-          <h4 id="modalTitle" class="text-2xl md:text-3xl font-bold text-[#1f1208] leading-snug"></h4>
+        <div class="w-full sm:w-auto flex-1 min-w-0">
+          <h4 id="modalTitle" class="text-2xl md:text-3xl font-bold text-[#1f1208] leading-snug break-words"></h4>
           <div id="modalAuthor" class="text-base text-[#5c3e23] font-medium mt-1"></div>
           <div id="modalSeriesBadge" class="inline-block mt-2 px-2.5 py-0.5 rounded text-xs font-sans-ui bg-[#e8dac2] text-[#482f1b] border border-[#cfbe9f]"></div>
           
@@ -553,7 +553,7 @@
             </svg>
           </a>
         </div>
-        <div class="flex items-center gap-2">
+        <div class="flex flex-wrap items-center gap-2">
           <button id="modalFavBtn" class="px-4 py-2 rounded bg-[#dfd2be] hover:bg-[#cfbda4] text-[#342012] flex items-center gap-1.5 font-medium transition">
           <svg class="w-4 h-4 text-[#8a653f]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11.049 2.927c.3-.921 1.603-.921 1.902 0l1.519 4.674a1 1 0 00.95.69h4.915c.969 0 1.371 1.24.588 1.81l-3.976 2.888a1 1 0 00-.363 1.118l1.518 4.674c.3.922-.755 1.688-1.538 1.118l-3.976-2.888a1 1 0 00-1.176 0l-3.976 2.888c-.783.57-1.838-.197-1.538-1.118l1.518-4.674a1 1 0 00-.363-1.118l-3.976-2.888c-.784-.57-.38-1.81.588-1.81h4.914a1 1 0 00.951-.69l1.519-4.674z"></path></svg>
           <span id="modalFavBtnText">加入珍藏標記</span>

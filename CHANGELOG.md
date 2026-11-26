@@ -4,6 +4,25 @@
 
 ---
 
+## [v1.0.2] - 2026-11-26
+
+### 顯示與 UI / RWD Bug 修復
+* **桌面 1280px 導覽列裁切修復（High）**：於 `index.html` 將導覽列並排斷點調整為 `xl:flex-row`，並為 `#filterControlsWrapper` 補齊 `lg:flex lg:min-w-0 xl:flex-1`，避免在 1024px 至 1280px 區間將右側「十大系列專題」分頁擠壓裁切。
+* **手機 375px `bookModal` 控制鈕重疊修復（High）**：於 `index.html` 將 `#bookModal` 右上角 `‹`、`›`、`✕` 控制列於行動版改為正常流頂部右對齊（`sm:absolute`），避免遮蓋 `SPECIAL COLLECTION ARCHIVE` 英文副標。
+* **手機 375px 導覽列水平溢出修復（High）**：於 `index.html` 與 `js/app.js` 精簡行動版切換按鈕文案為「篩選」並縮小按鈕內距為 `px-1.5 sm:px-3`，外層補上 `flex-wrap`，徹底消除 375px 水平溢出。
+* **視角二書架冊數與空架動態同步（Medium）**：於 `index.html` 將三座書架標題冊數改為動態 `<span>`（`#shelfCount2026`、`#shelfCount2025`、`#shelfCount2024`），並於 `js/bookshelf.js` 即時同步篩選後冊數與切換空架高度。
+* **下拉選單與頁內統計全面動態化（Medium）**：於 `js/filters.js` 實作跨維度即時盤點更新（包含 `statusFilter` 與「僅看珍藏」條件）及頂部數據牌匾動態化；於 `js/views.js` 動態驅動統計年報總量、年度進度卡片與系列專題摘要。
+* **手機 375px 走勢圖 SVG 可讀性改善（Medium）**：於 `index.html` `#readingTrendChartContainer` 加入 `overflow-x-auto`，並於 `js/charts.js` 為趨勢圖 SVG 加上 `min-w-[480px]` 及調整小字級。
+* **頂部主標題斷字折行修復（Medium）**：於 `index.html` `<h1>` 補上 `flex-wrap`，並於「靜謐藏書閣」`<span>` 補上 `whitespace-nowrap`。
+* **`bookModal` 長書名與底部按鈕列折行保護（Medium）**：於 `index.html` 為 `#modalTitle` 補上 `break-words`，並為底部右側按鈕群組補上 `flex-wrap`。
+* **視角一卡片索書號完整呈現（Low）**：於 `js/views.js` 將索書號列容器改為 `flex-wrap` 並將索書號徽章改為 `whitespace-nowrap`。
+* **封面降級移除流光動畫（Low）**：於 `js/utils.js` `handleCoverError()` 補上 `container.classList.remove('cover-shimmer')`。
+
+### 驗證結果
+* JavaScriptCore 測試通過 65 項 UI / RWD 斷言與 83 項 `v1.0.1` 回歸斷言，所有核心 JS 檔案皆符合 ADR-0001（600 行以內）規範；並於 `1280x800`、`768x1024`、`375x812` 三組瀏覽器斷點實測通過，Zero Console Errors。
+
+---
+
 ## [v1.0.1] - 2026-11-26
 
 ### 操作與功能 Bug 修復
