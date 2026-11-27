@@ -1,6 +1,6 @@
 # 專案交接與架構決策手冊（Project Handoff & Architecture Decisions）
 
-最後更新時間：2026-11-26
+最後更新時間：2026-11-27
 
 ---
 
@@ -238,6 +238,7 @@
 
 ### 3. 版本歷程摘要
 完整變更細節請參閱 [`reading-log/CHANGELOG.md`](file:///Users/ckchang/Library/Mobile%20Documents/iCloud~md~obsidian/Documents/Notes/reading-log/CHANGELOG.md)：
+* **`v1.2.0`（2026-11-27）**：完成檢索與篩選維度擴充（新增雙向年度區間滑桿並預留 `publishYear` 支援、`CatalogQueryEngine` 衍生 22 項標準化主題標籤與多標籤聯集 `OR` / 交集 `AND` 切換、`#advancedFilterPanel` 可折疊進階篩選面板、跨維度 `byTag` 盤點與 `sync.py` `#標籤`／出版年解析支援）。
 * **`v1.1.0`（2026-11-26）**：完成 5 項體驗、無障礙與效能加強（補齊 ARIA 語意、`role="dialog"`、Focus Trap 與背景捲動鎖定、書脊與卡片鍵盤 `Enter`/空白鍵操作、單冊導覽停用與珍藏狀態集中管理、行動版虛擬鍵盤捲動收合保護、180 ms 搜尋防抖與 IME 組字處理、書架全空引導 CTA、`prefers-reduced-motion` 支援、`preconnect` 預連線及 ADR-0008 評估）。
 * **`v1.0.2`（2026-11-26）**：修復 10 項顯示與 UI / RWD Bug（含 1280px 與 375px 導覽列排版、375px `bookModal` 控制鈕不遮蓋英文副標、主標題不折行、書架冊數動態同步、跨維度下拉與看板統計動態化、手機端趨勢圖 `min-w-[480px]` 可捲動、卡片索書號完整呈現與破圖降級移除 `.cover-shimmer`）。
 * **`v1.0.1`（2026-11-26）**：修復 10 項操作與功能 Bug（含視角四與引文複製 `ArchiveRepository` 介面錯誤、`PAGES_DESC` 移除、系列年度交集、視角切換回饋、`bookModal` 快捷鍵隔離、剪貼簿降級、SVG 趨勢圖動態節點、0 冊匯出防護、事件委派與圖表 XSS 跳脫）。
@@ -279,8 +280,8 @@
 * [x] **空狀態引導、載入效能與動畫偏好**：於 [`bookshelf.js`](file:///Users/ckchang/Library/Mobile%20Documents/iCloud~md~obsidian/Documents/Notes/reading-log/js/bookshelf.js#L7-L23) 三座書架皆無符合書目時提供「重設所有條件」按鈕；於 [`css/style.css`](file:///Users/ckchang/Library/Mobile%20Documents/iCloud~md~obsidian/Documents/Notes/reading-log/css/style.css#L185-L194) 支援 `@media (prefers-reduced-motion: reduce)`；評估預編譯 Tailwind CSS 取代執行期 CDN JIT 腳本（[`index.html`](file:///Users/ckchang/Library/Mobile%20Documents/iCloud~md~obsidian/Documents/Notes/reading-log/index.html#L29)）。
 
 ### 4. 檢索與篩選維度擴充
-* [ ] **出版年份區間滑桿**：支援依據書籍出版年代區間進行雙向範圍篩選。
-* [ ] **標籤多選聯集/交集切換**：提供多標籤勾選面板，支援「同時具備」或「符合任一」標籤之條件篩選。
+* [x] **出版年份區間滑桿**：支援依據書籍出版年代區間進行雙向範圍篩選（已實作雙向年度區間滑桿並於引擎預留 `publishYear` 欄位與 `sync.py` 解析支援）。
+* [x] **標籤多選聯集/交集切換**：提供多標籤勾選面板，支援「同時具備」或「符合任一」標籤之條件篩選（自動衍生標準化主題標籤並支援 `sync.py` 顯式 `#標籤` 擴充）。
 
 ### 5. 閱讀數據視覺化圖表
 * [ ] **年度閱讀趨勢儀表板**：整合輕量化圖表庫（如 Chart.js 或純 SVG 折線圖），呈現各月份完讀冊數。

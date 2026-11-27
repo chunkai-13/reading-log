@@ -105,6 +105,26 @@ def parse_markdown():
                 status = "reading"
                 desc = re.sub(r"^[📖\s\*在讀中｜]*", "", desc).strip()
 
+            # 解析可選出版年標記（例如：（出版：1951）或 [出版:1951]）並自 desc 剝離
+            publish_year = None
+            pub_match = re.search(r"[（(\[]\s*出版\s*[：:]\s*(\d{3,4})\s*[）)\]]", desc)
+            if pub_match:
+                publish_year = int(pub_match.group(1))
+                desc = re.sub(r"[（(\[]\s*出版\s*[：:]\s*\d{3,4}\s*[）)\]]", "", desc)
+
+            # 解析行內 Obsidian #標籤 並自 desc 剝離
+            parsed_tags = []
+            seen_tags = set()
+            for tag_match in re.finditer(r"(?:^|\s)#([^\s#，。、；！？」』）\)]+)", desc):
+                tag_val = tag_match.group(1).strip()
+                if tag_val and tag_val not in seen_tags:
+                    seen_tags.add(tag_val)
+                    parsed_tags.append(tag_val)
+            if parsed_tags:
+                desc = re.sub(r"(?:^|\s)#[^\s#，。、；！？」』）\)]+", "", desc)
+
+            desc = re.sub(r"\s{2,}", " ", desc).strip()
+
             # 智能匹配分類
             if "簡單生活" in title:
                 category = "商業理財、自我成長與生活哲學"
@@ -179,7 +199,7 @@ def parse_markdown():
 
             call_no = f"{cat_code}-{current_year}-{orig_idx:03d}"
 
-            books.append({
+            book_entry = {
                 "id": book_id,
                 "year": current_year,
                 "callNo": call_no,
@@ -189,7 +209,13 @@ def parse_markdown():
                 "series": series,
                 "desc": desc,
                 "status": status
-            })
+            }
+            if publish_year is not None:
+                book_entry["publishYear"] = publish_year
+            if parsed_tags:
+                book_entry["tags"] = parsed_tags
+
+            books.append(book_entry)
             book_id += 1
 
     return books, series_database
@@ -219,8 +245,13 @@ def update_html(books, series_database):
     for b in books:
         t = b["title"]
         if t in existing_map:
-            b["coverUrl"] = existing_map[t].get("coverUrl", "")
-            b["booksUrl"] = existing_map[t].get("booksUrl", "")
+            existing_book = existing_map[t]
+            b["coverUrl"] = existing_book.get("coverUrl", "")
+            b["booksUrl"] = existing_book.get("booksUrl", "")
+            if "publishYear" not in b and existing_book.get("publishYear") is not None:
+                b["publishYear"] = existing_book["publishYear"]
+            if "tags" not in b and isinstance(existing_book.get("tags"), list) and existing_book["tags"]:
+                b["tags"] = existing_book["tags"]
         else:
             b["coverUrl"] = ""
             import urllib.parse

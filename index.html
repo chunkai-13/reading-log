@@ -197,10 +197,16 @@
         </select>
 
         <!-- 操作按鈕列 -->
-        <div class="flex items-center gap-2 w-full sm:w-auto justify-between sm:justify-start pt-1 sm:pt-0">
+        <div class="flex flex-wrap items-center gap-2 w-full sm:w-auto justify-between sm:justify-start pt-1 sm:pt-0">
           <button id="btnFavOnly" type="button" aria-pressed="false" class="px-2.5 py-1.5 bg-[#170e08] hover:bg-[#311f14] border border-[#5a3a24] text-[#f2e6cf] rounded text-xs font-sans-ui flex items-center gap-1.5 shadow-sm">
             <svg id="favIcon" class="w-3.5 h-3.5 text-[#8a6f52]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11.049 2.927c.3-.921 1.603-.921 1.902 0l1.519 4.674a1 1 0 00.95.69h4.915c.969 0 1.371 1.24.588 1.81l-3.976 2.888a1 1 0 00-.363 1.118l1.518 4.674c.3.922-.755 1.688-1.538 1.118l-3.976-2.888a1 1 0 00-1.176 0l-3.976 2.888c-.783.57-1.838-.197-1.538-1.118l1.518-4.674a1 1 0 00-.363-1.118l-3.976-2.888c-.784-.57-.38-1.81.588-1.81h4.914a1 1 0 00.951-.69l1.519-4.674z"></path></svg>
             <span>珍藏 (<span id="favCount">0</span>)</span>
+          </button>
+
+          <button id="btnAdvancedFilters" type="button" aria-expanded="false" aria-controls="advancedFilterPanel" class="px-2.5 py-1.5 bg-[#170e08] hover:bg-[#311f14] border border-[#5a3a24] text-[#f2e6cf] rounded text-xs font-sans-ui flex items-center gap-1.5 shadow-sm transition">
+            <svg class="w-3.5 h-3.5 text-[#c5a059]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4"></path></svg>
+            <span>進階篩選</span>
+            <span id="advancedFilterBadge" class="hidden px-1.5 py-0.2 bg-[#8b4f23] text-[#fbf6ed] text-[10px] rounded-full font-mono font-bold">0</span>
           </button>
 
           <button id="btnResetFilter" type="button" class="px-2.5 py-1.5 text-xs text-[#a88a6d] hover:text-[#f5ebd7] underline">
@@ -221,6 +227,50 @@
 
   <!-- 主內容呈現區 -->
   <main class="max-w-7xl mx-auto px-4 py-8">
+
+    <!-- 進階篩選面板：年度區間雙向滑桿與多標籤聯集 / 交集切換 -->
+    <section id="advancedFilterPanel" aria-label="進階檢索與篩選面板" class="hidden mb-6 bg-[#21140c] border border-[#523623] rounded-lg p-4 sm:p-5 shadow-xl font-sans-ui">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+        <!-- 左側：年度區間雙向滑桿 -->
+        <div class="lg:col-span-4 bg-[#180f09] border border-[#3f2818] rounded-md p-3.5">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+            <span id="yearRangeLabel" class="text-xs font-bold text-[#e2c585] tracking-wide">閱讀年度區間</span>
+            <span id="yearRangeDisplay" class="text-xs font-mono font-bold px-2 py-0.5 rounded bg-[#2d1c11] text-[#f5ebd7] border border-[#5a3a24]">2024 - 2026 年度</span>
+          </div>
+          <div class="dual-range-wrapper relative h-8 flex items-center mt-2">
+            <div class="dual-range-track"></div>
+            <div id="yearRangeTrackFill" class="dual-range-fill"></div>
+            <input type="range" id="yearRangeMin" min="2024" max="2026" step="1" value="2024" aria-label="起始年度" class="dual-range-input">
+            <input type="range" id="yearRangeMax" min="2024" max="2026" step="1" value="2026" aria-label="結束年度" class="dual-range-input">
+          </div>
+          <div class="flex items-center justify-between text-[11px] font-mono text-[#9c8267] mt-1">
+            <span id="yearRangeMinTick">2024</span>
+            <span class="text-[10px] text-[#7d654d] font-sans-ui">雙向拖曳篩選範圍（引擎已預留出版年支援）</span>
+            <span id="yearRangeMaxTick">2026</span>
+          </div>
+        </div>
+
+        <!-- 右側：多標籤勾選面板與聯集 / 交集切換 -->
+        <div class="lg:col-span-8 bg-[#180f09] border border-[#3f2818] rounded-md p-3.5">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-3 pb-2 border-b border-[#342013]">
+            <div class="flex items-center gap-2">
+              <span class="text-xs font-bold text-[#e2c585] tracking-wide">主題標籤多選</span>
+              <span id="selectedTagsCount" class="text-[11px] text-[#a88d72]">未選取</span>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+              <div role="radiogroup" aria-label="標籤篩選邏輯" class="inline-flex items-center bg-[#120a05] p-0.5 rounded border border-[#4a2e1b] text-[11px]">
+                <button id="tagModeOrBtn" type="button" data-tag-mode="OR" aria-pressed="true" class="px-2 py-0.5 rounded bg-[#4a2e1b] text-[#f5ebd7] font-medium transition">符合任一 (聯集)</button>
+                <button id="tagModeAndBtn" type="button" data-tag-mode="AND" aria-pressed="false" class="px-2 py-0.5 rounded text-[#a88d72] hover:text-[#f5ebd7] transition">同時具備 (交集)</button>
+              </div>
+              <button id="btnClearTags" type="button" class="hidden text-[11px] text-[#c5a059] hover:text-[#f3e3ba] underline">清除標籤</button>
+            </div>
+          </div>
+          <div id="tagFilterList" class="flex flex-wrap gap-1.5" role="group" aria-label="主題標籤勾選清單">
+            <!-- 由 filters.js 動態渲染標籤核取膠囊 -->
+          </div>
+        </div>
+      </div>
+    </section>
 
     <!-- 篩選結果計數摘要與已套用條件膠囊 -->
     <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 text-xs text-[#aa9176] font-sans-ui mb-6 pb-2.5 border-b border-[#362215]">

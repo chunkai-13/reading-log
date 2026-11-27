@@ -164,7 +164,11 @@ function createArchiveRepository(config = {}) {
    */
   function getFacetCounts(criteria = null) {
     if (queryEngine) {
-      return queryEngine.getFacetCounts(criteria);
+      let effectiveCriteria = criteria;
+      if (criteria && criteria.onlyFavorites && criteria.favoriteIds === undefined) {
+        effectiveCriteria = { favoriteIds, ...criteria };
+      }
+      return queryEngine.getFacetCounts(effectiveCriteria);
     }
     return {
       total: rawBooks.length,
@@ -172,8 +176,43 @@ function createArchiveRepository(config = {}) {
       reading: 0,
       byYear: {},
       byCategory: {},
-      bySeries: {}
+      bySeries: {},
+      byTag: {}
     };
+  }
+
+  /**
+   * 取得年代邊界範圍
+   */
+  function getYearBounds() {
+    if (queryEngine && typeof queryEngine.getYearBounds === 'function') {
+      return queryEngine.getYearBounds();
+    }
+    return {
+      min: null,
+      max: null,
+      publishYear: { min: null, max: null, hasData: false }
+    };
+  }
+
+  /**
+   * 取得全館標籤與計數清單
+   */
+  function getAllTags() {
+    if (queryEngine && typeof queryEngine.getAllTags === 'function') {
+      return queryEngine.getAllTags();
+    }
+    return [];
+  }
+
+  /**
+   * 取得指定書目之標籤陣列
+   */
+  function getBookTags(id) {
+    if (queryEngine && typeof queryEngine.getBookTags === 'function') {
+      return queryEngine.getBookTags(id);
+    }
+    return [];
   }
 
   /**
@@ -200,6 +239,9 @@ function createArchiveRepository(config = {}) {
     getFavoriteCount,
     query,
     getFacetCounts,
+    getYearBounds,
+    getAllTags,
+    getBookTags,
     getSummaryStats,
     size: rawBooks.length
   };

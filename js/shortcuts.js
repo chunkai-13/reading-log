@@ -264,6 +264,7 @@ function updateMobileFilterBadge() {
   if (statusFilter && statusFilter.value !== 'ALL') count++;
   if (sortFilter && sortFilter.value !== 'DEFAULT') count++;
   if (onlyShowFavorites) count++;
+  if (typeof getActiveAdvancedFilterCount === 'function') count += getActiveAdvancedFilterCount();
 
   if (count > 0) {
     mobileActiveBadge.textContent = count;

@@ -7,6 +7,101 @@ let searchDebounceTimer = null;
 let isSearchComposing = false;
 const SEARCH_DEBOUNCE_MS = 180;
 
+const selectedTags = new Set();
+let tagFilterMode = 'OR';
+let yearBoundsCache = { min: 2024, max: 2026 };
+let yearBoundsInitialized = false;
+
+const [
+  btnAdvancedFilters, advancedFilterBadge, advancedFilterPanel,
+  yearRangeMin, yearRangeMax, yearRangeDisplay, yearRangeTrackFill,
+  yearRangeMinTick, yearRangeMaxTick, selectedTagsCount,
+  tagModeOrBtn, tagModeAndBtn, btnClearTags, tagFilterList
+] = [
+  'btnAdvancedFilters', 'advancedFilterBadge', 'advancedFilterPanel',
+  'yearRangeMin', 'yearRangeMax', 'yearRangeDisplay', 'yearRangeTrackFill',
+  'yearRangeMinTick', 'yearRangeMaxTick', 'selectedTagsCount',
+  'tagModeOrBtn', 'tagModeAndBtn', 'btnClearTags', 'tagFilterList'
+].map(id => document.getElementById(id));
+
+function isYearRangeNarrowed() {
+  return Boolean(yearRangeMin && yearRangeMax && (Number(yearRangeMin.value) > yearBoundsCache.min || Number(yearRangeMax.value) < yearBoundsCache.max));
+}
+
+function getActiveAdvancedFilterCount() {
+  return (isYearRangeNarrowed() && (!yearFilter || yearFilter.value === 'ALL') ? 1 : 0) + (selectedTags.size > 0 ? 1 : 0);
+}
+
+function syncAdvancedFilterBadge() {
+  const count = getActiveAdvancedFilterCount();
+  if (advancedFilterBadge) {
+    advancedFilterBadge.textContent = String(count);
+    advancedFilterBadge.classList.toggle('hidden', count === 0);
+  }
+  if (btnAdvancedFilters) {
+    btnAdvancedFilters.classList.toggle('border-[#c5a059]', count > 0);
+    btnAdvancedFilters.classList.toggle('text-[#f8d794]', count > 0);
+  }
+}
+
+function updateYearRangeVisual() {
+  if (!yearRangeMin || !yearRangeMax) return;
+  const minVal = Number(yearRangeMin.value), maxVal = Number(yearRangeMax.value);
+  if (yearRangeDisplay) yearRangeDisplay.textContent = minVal === maxVal ? `${minVal} 年度` : `${minVal} - ${maxVal} 年度`;
+  if (yearRangeTrackFill) {
+    const span = yearBoundsCache.max - yearBoundsCache.min;
+    yearRangeTrackFill.style.left = `${span > 0 ? ((minVal - yearBoundsCache.min) / span) * 100 : 0}%`;
+    yearRangeTrackFill.style.width = `${span > 0 ? ((maxVal - minVal) / span) * 100 : 100}%`;
+  }
+}
+
+function initYearRangeBounds() {
+  const repo = window.archiveRepository || window.catalogEngine;
+  const bounds = repo && typeof repo.getYearBounds === 'function' ? repo.getYearBounds() : null;
+  const min = bounds && Number.isFinite(Number(bounds.min)) ? Number(bounds.min) : 2024;
+  const max = bounds && Number.isFinite(Number(bounds.max)) ? Number(bounds.max) : 2026;
+  yearBoundsCache = { min, max: Math.max(min, max) };
+  if (yearRangeMin && yearRangeMax) {
+    [yearRangeMin, yearRangeMax].forEach((el, idx) => {
+      el.min = String(yearBoundsCache.min);
+      el.max = String(yearBoundsCache.max);
+      el.value = String(idx === 0 ? yearBoundsCache.min : yearBoundsCache.max);
+    });
+  }
+  if (yearRangeMinTick) yearRangeMinTick.textContent = String(yearBoundsCache.min);
+  if (yearRangeMaxTick) yearRangeMaxTick.textContent = String(yearBoundsCache.max);
+  yearBoundsInitialized = true;
+  updateYearRangeVisual();
+}
+
+function updateTagModeUI() {
+  [['OR', tagModeOrBtn], ['AND', tagModeAndBtn]].forEach(([mode, btn]) => {
+    if (!btn) return;
+    const isActive = tagFilterMode === mode;
+    btn.setAttribute('aria-pressed', isActive ? 'true' : 'false');
+    btn.classList.toggle('bg-[#c5a059]', isActive);
+    btn.classList.toggle('text-[#24160e]', isActive);
+    btn.classList.toggle('font-semibold', isActive);
+    btn.classList.toggle('text-[#cbb699]', !isActive);
+  });
+}
+
+function renderTagFilterChips(tagCountsMap = null) {
+  const repo = window.archiveRepository || window.catalogEngine;
+  const allTags = repo && typeof repo.getAllTags === 'function' ? repo.getAllTags() : [];
+  if (tagFilterList) {
+    tagFilterList.innerHTML = allTags.map(t => {
+      const isSelected = selectedTags.has(t.name);
+      const count = tagCountsMap ? (tagCountsMap[t.name] || 0) : t.count;
+      const checkSvg = isSelected ? '<svg class="w-3 h-3 pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"></path></svg>' : '';
+      const cls = isSelected ? 'tag-chip tag-chip-active bg-[#c5a059] text-[#24160e] border-[#e2c282] font-medium' : 'tag-chip bg-[#2a1a10] text-[#dfcfb7] border-[#5d3d24] hover:border-[#c5a059]';
+      return `<button type="button" role="checkbox" aria-checked="${isSelected}" data-tag="${escapeHtml(t.name)}" class="${cls} inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-sans-ui border transition-colors">${checkSvg}<span>${escapeHtml(t.name)}</span><span class="opacity-75">(${count})</span></button>`;
+    }).join('');
+  }
+  if (selectedTagsCount) selectedTagsCount.textContent = selectedTags.size > 0 ? `已選 ${selectedTags.size} 項` : '未選取';
+  if (btnClearTags) btnClearTags.classList.toggle('hidden', selectedTags.size === 0);
+}
+
 function cancelPendingSearchDebounce() {
   if (searchDebounceTimer) {
     clearTimeout(searchDebounceTimer);
@@ -24,14 +119,19 @@ function scheduleSearchFilterUpdate() {
 
 // 取得目前檢索與篩選條件物件
 function getCurrentFilterCriteria() {
+  const narrowedYear = isYearRangeNarrowed() && (!yearFilter || yearFilter.value === 'ALL');
   return {
     text: searchInput ? searchInput.value : '',
     year: yearFilter ? yearFilter.value : 'ALL',
+    yearMin: narrowedYear ? Number(yearRangeMin.value) : null,
+    yearMax: narrowedYear ? Number(yearRangeMax.value) : null,
     category: categoryFilter ? categoryFilter.value : 'ALL',
     series: seriesFilter ? seriesFilter.value : 'ALL',
     status: statusFilter ? statusFilter.value : 'ALL',
     sortBy: sortFilter ? sortFilter.value : 'DEFAULT',
-    onlyFavorites: typeof onlyShowFavorites !== 'undefined' ? onlyShowFavorites : false
+    onlyFavorites: typeof onlyShowFavorites !== 'undefined' ? onlyShowFavorites : false,
+    tags: Array.from(selectedTags),
+    tagMode: tagFilterMode
   };
 }
 
@@ -74,6 +174,23 @@ function renderActiveFilterPills() {
       label: `${escapeHtml(yearFilter.value)} 年度`,
       onClear: () => {
         yearFilter.value = 'ALL';
+        if (yearRangeMin && yearRangeMax) {
+          yearRangeMin.value = String(yearBoundsCache.min);
+          yearRangeMax.value = String(yearBoundsCache.max);
+          updateYearRangeVisual();
+        }
+        triggerFilterUpdate();
+      }
+    });
+  } else if (isYearRangeNarrowed()) {
+    const minVal = Number(yearRangeMin.value);
+    const maxVal = Number(yearRangeMax.value);
+    pills.push({
+      label: `年度區間: ${minVal} - ${maxVal}`,
+      onClear: () => {
+        yearRangeMin.value = String(yearBoundsCache.min);
+        yearRangeMax.value = String(yearBoundsCache.max);
+        updateYearRangeVisual();
         triggerFilterUpdate();
       }
     });
@@ -139,6 +256,20 @@ function renderActiveFilterPills() {
     });
   }
 
+  // 8. 多標籤篩選
+  if (selectedTags.size > 0) {
+    const modeLabel = tagFilterMode === 'AND' ? '交集' : '聯集';
+    selectedTags.forEach(tag => {
+      pills.push({
+        label: `標籤(${modeLabel}): ${escapeHtml(tag)}`,
+        onClear: () => {
+          selectedTags.delete(tag);
+          triggerFilterUpdate();
+        }
+      });
+    });
+  }
+
   if (pills.length === 0) {
     activeFilterTags.innerHTML = '';
     return;
@@ -193,6 +324,15 @@ function resetAllFilters() {
   if (seriesFilter) seriesFilter.value = 'ALL';
   if (statusFilter) statusFilter.value = 'ALL';
   if (sortFilter) sortFilter.value = 'DEFAULT';
+  if (yearRangeMin && yearRangeMax) {
+    yearRangeMin.value = String(yearBoundsCache.min);
+    yearRangeMax.value = String(yearBoundsCache.max);
+    updateYearRangeVisual();
+  }
+  selectedTags.clear();
+  tagFilterMode = 'OR';
+  updateTagModeUI();
+  syncAdvancedFilterBadge();
   if (typeof setOnlyShowFavorites === 'function') {
     setOnlyShowFavorites(false, { silentToast: true, skipUpdate: true });
   } else if (typeof onlyShowFavorites !== 'undefined') {
@@ -226,39 +366,61 @@ function triggerFilterUpdate(options = {}) {
 if (btnResetFilter) btnResetFilter.addEventListener('click', resetAllFilters);
 
 if (searchInput) {
-  searchInput.addEventListener('compositionstart', () => {
-    isSearchComposing = true;
-  });
-  searchInput.addEventListener('compositionend', () => {
-    isSearchComposing = false;
-    cancelPendingSearchDebounce();
-    triggerFilterUpdate();
-  });
-  searchInput.addEventListener('input', () => {
-    if (isSearchComposing) return;
-    scheduleSearchFilterUpdate();
-  });
+  searchInput.addEventListener('compositionstart', () => { isSearchComposing = true; });
+  searchInput.addEventListener('compositionend', () => { isSearchComposing = false; cancelPendingSearchDebounce(); triggerFilterUpdate(); });
+  searchInput.addEventListener('input', () => { if (!isSearchComposing) scheduleSearchFilterUpdate(); });
 }
 if (yearFilter) {
   yearFilter.addEventListener('change', () => {
+    if (yearRangeMin && yearRangeMax) {
+      const val = yearFilter.value;
+      yearRangeMin.value = val !== 'ALL' ? val : String(yearBoundsCache.min);
+      yearRangeMax.value = val !== 'ALL' ? val : String(yearBoundsCache.max);
+      updateYearRangeVisual();
+    }
     triggerFilterUpdate();
   });
 }
-if (categoryFilter) {
-  categoryFilter.addEventListener('change', () => {
+function handleYearSliderInput(isMin) {
+  if (!yearRangeMin || !yearRangeMax) return;
+  if (isMin && Number(yearRangeMin.value) > Number(yearRangeMax.value)) yearRangeMin.value = yearRangeMax.value;
+  else if (!isMin && Number(yearRangeMax.value) < Number(yearRangeMin.value)) yearRangeMax.value = yearRangeMin.value;
+  const minVal = Number(yearRangeMin.value), maxVal = Number(yearRangeMax.value);
+  if (yearFilter) {
+    const hasMatch = minVal === maxVal && Array.from(yearFilter.options).some(opt => opt.value === String(minVal));
+    yearFilter.value = hasMatch ? String(minVal) : 'ALL';
+  }
+  updateYearRangeVisual();
+  triggerFilterUpdate();
+}
+if (yearRangeMin) yearRangeMin.addEventListener('input', () => handleYearSliderInput(true));
+if (yearRangeMax) yearRangeMax.addEventListener('input', () => handleYearSliderInput(false));
+if (btnAdvancedFilters && advancedFilterPanel) {
+  btnAdvancedFilters.addEventListener('click', () => {
+    const isHidden = advancedFilterPanel.classList.toggle('hidden');
+    btnAdvancedFilters.setAttribute('aria-expanded', isHidden ? 'false' : 'true');
+  });
+}
+if (tagFilterList) {
+  tagFilterList.addEventListener('click', (e) => {
+    const chip = e.target.closest('[data-tag]');
+    const tag = chip ? chip.getAttribute('data-tag') : null;
+    if (!tag) return;
+    if (selectedTags.has(tag)) selectedTags.delete(tag); else selectedTags.add(tag);
     triggerFilterUpdate();
   });
 }
-if (seriesFilter) {
-  seriesFilter.addEventListener('change', () => {
-    triggerFilterUpdate();
+[['OR', tagModeOrBtn], ['AND', tagModeAndBtn]].forEach(([mode, btn]) => {
+  if (btn) btn.addEventListener('click', () => {
+    tagFilterMode = mode;
+    updateTagModeUI();
+    if (selectedTags.size > 0) triggerFilterUpdate();
   });
-}
-if (statusFilter) {
-  statusFilter.addEventListener('change', () => {
-    triggerFilterUpdate();
-  });
-}
+});
+if (btnClearTags) btnClearTags.addEventListener('click', () => { selectedTags.clear(); triggerFilterUpdate(); });
+[categoryFilter, seriesFilter, statusFilter].forEach(el => {
+  if (el) el.addEventListener('change', () => triggerFilterUpdate());
+});
 if (sortFilter) {
   sortFilter.addEventListener('change', () => {
     triggerFilterUpdate({ silentSwitchToast: true });
@@ -276,6 +438,7 @@ if (sortFilter) {
 function updateFilterCounts() {
   const repo = window.archiveRepository || window.catalogEngine;
   if (!repo) return;
+  if (!yearBoundsInitialized) initYearRangeBounds();
 
   const totalSummary = repo.getFacetCounts();
 
@@ -396,4 +559,9 @@ function updateFilterCounts() {
       }
     });
   }
+
+  const tagCriteria = tagFilterMode === 'AND' ? baseCriteria : { ...baseCriteria, tags: [] };
+  const tagSummary = repo.getFacetCounts(tagCriteria);
+  renderTagFilterChips(tagSummary.byTag || {});
+  syncAdvancedFilterBadge();
 }

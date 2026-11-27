@@ -4,6 +4,18 @@
 
 ---
 
+## [v1.2.0] - 2026-11-27
+
+### 檢索與篩選維度擴充
+* **雙向年度區間滑桿（預留 `publishYear` 支援）**：於 `index.html`、`css/style.css` 與 `js/filters.js` 新增可折疊進階篩選面板 `#advancedFilterPanel` 與雙向區間滑桿（`#yearRangeMin` / `#yearRangeMax`），並與 `#yearFilter`、條件膠囊及進階篩選計數徽章雙向同步；於 `js/query-engine.js` 與 `js/archive-repository.js` 新增 `yearMin` / `yearMax`、`publishYearMin` / `publishYearMax` / `includeUnknownPublishYear` 過濾與 `getYearBounds()` 介面。
+* **多標籤勾選面板與聯集 / 交集切換**：於 `js/query-engine.js` 新增 `deriveBookTags()` 自動自既有學科、系列、作者、狀態與摘要衍生 22 項標準化主題標籤（並優先合併顯式 `book.tags`），支援 `tags` 與 `tagMode`（`OR` / `AND`）查詢、`getFacetCounts().byTag` 跨維度盤點、`getAllTags()` 及 `getBookTags()`；於 `js/filters.js` 與 `js/shortcuts.js` 整合多標籤勾選膠囊、「符合任一 (聯集) / 同時具備 (交集)」切換與行動端計數同步。
+* **`sync.py` 標籤與出版年解析擴充**：於 `sync.py` 支援解析 Markdown 內聯 `#標籤`（寫入 `tags`）與可選出版年標記（`（出版：YYYY）` / `[出版:YYYY]`，寫入 `publishYear`），並保持既有 92 冊結構向後相容。
+
+### 驗證結果
+* Python `sync.py` 單元測試（3/3）、JavaScriptCore 整合測試（92 冊全維度查詢、AND/OR 與 `filters.js` 介面）與瀏覽器 `1280x800` / `375x812` 實測全數通過（Zero Console Errors），所有核心 JS 檔案維持 600 行以內（ADR-0001）。
+
+---
+
 ## [v1.1.0] - 2026-11-26
 
 ### 體驗、無障礙與效能加強
