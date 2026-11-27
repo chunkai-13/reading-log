@@ -217,24 +217,22 @@
    ```
 4. 驗證終端機輸出解析書籍數量（確認無解析錯誤）。
 
-### 2. 部署至 GitHub Pages（每次調整強制同步與版本紀錄規範）
-1. 更新版本紀錄與交接文件：於 [`reading-log/CHANGELOG.md`](file:///Users/ckchang/Library/Mobile%20Documents/iCloud~md~obsidian/Documents/Notes/reading-log/CHANGELOG.md) 新增對應版本條目與變更摘要，並於本文件更新「最後更新時間」與待辦勾選狀態。
-2. 依語意化版本（SemVer：`vX.Y.Z`）遞增版本號：
+### 2. 部署至 GitHub Pages（每次調整強制同步、版本紀錄與雙重驗證規範）
+1. 推送前本地驗證：執行自動化單元／整合測試（`jsc` / Python），並啟動本地伺服器進行瀏覽器實地操作與跨斷點排版驗證。
+2. 更新版本紀錄與交接文件：於 [`reading-log/CHANGELOG.md`](file:///Users/ckchang/Library/Mobile%20Documents/iCloud~md~obsidian/Documents/Notes/reading-log/CHANGELOG.md) 新增對應版本條目與變更摘要，並於本文件更新「最後更新時間」與待辦勾選狀態。
+3. 依語意化版本（SemVer：`vX.Y.Z`）遞增版本號：
    * Bug 修復或微調：遞增 `PATCH`（例如 `v1.0.1`）。
    * 新增相容功能：遞增 `MINOR`（例如 `v1.1.0`）。
    * 重大架構或破壞性變更：遞增 `MAJOR`（例如 `v2.0.0`）。
-3. 檢視檔案變更狀態：
-   ```bash
-   git status
-   ```
 4. 提交變更、建立 Annotated Tag 並推播至遠端倉儲：
    ```bash
+   git status
    git add .
    git commit -m "<type>(<scope>): <summary>"
    git tag -a vX.Y.Z -m "vX.Y.Z: <版本摘要>"
    git push origin main vX.Y.Z
    ```
-5. 前往 GitHub Pages 確認自動部署完成。
+5. 部署後線上實測（強制）：推送至 `origin/main` 後，必須實地以瀏覽器開啟線上網頁 `https://chunkai-13.github.io/reading-log/`，確認 HTTP 200、Console 零錯誤、跨裝置排版正常，且本次版本所有新增與修復功能皆已完整上線運作。
 
 ### 3. 版本歷程摘要
 完整變更細節請參閱 [`reading-log/CHANGELOG.md`](file:///Users/ckchang/Library/Mobile%20Documents/iCloud~md~obsidian/Documents/Notes/reading-log/CHANGELOG.md)：
